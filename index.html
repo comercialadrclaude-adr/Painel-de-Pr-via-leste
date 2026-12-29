@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise de Faturamento — Água e Esgoto</title>
+<!-- ícone da aba: gota em azul sobre quadrado marinho (cores do painel) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNmE1YjgiLz48cGF0aCBkPSJNMjAgMTJoMTB2MjloMTV2MTBIMjB6IiBmaWxsPSIjZmZmIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Selecione a pasta com os arquivos e gere o relatório comparativo de água e esgoto no navegador.">
+<style>
+:root {
+  /* Paleta: #05050D | #1A2740 | #394D73 | #49668C | #F2F2F2 | laranja #E8710A (negativo) */
+  --preto: #05050D;
+  --marinho: #1A2740;
+  --azul: #394D73;
+  --azul-claro: #49668C;
+  --cinza: #F2F2F2;
+  --laranja: #E8710A;
+  --laranja-texto: #C2560C;
+  --text: #05050D;
+  --muted: #49668C;
+  --line: #DCE1E9;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text);
+  background: linear-gradient(135deg, var(--preto) 0%, var(--marinho) 55%, var(--azul) 100%);
+  background-attachment: fixed;
+  line-height: 1.55;
+}
+
+/* ===== Tela inicial ===== */
+.inicio {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+.painel {
+  width: 100%;
+  max-width: 620px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  padding: 32px 32px 26px;
+}
+.badge {
+  display: inline-block;
+  font-size: 12px; font-weight: 600;
+  color: var(--azul);
+  background: #E1E7F0;
+  padding: 4px 12px; border-radius: 20px; margin-bottom: 12px;
+}
+h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 1.9rem); line-height: 1.2; font-weight: 600; letter-spacing: -.015em; color: var(--marinho); }
+.lead { margin: 0 0 22px; color: var(--muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: none; border-radius: 10px; cursor: pointer;
+  font: inherit; font-weight: 700; text-decoration: none;
+}
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn:focus-visible { outline: 2px solid var(--azul-claro); outline-offset: 2px; }
+.btn-principal {
+  width: 100%; padding: 15px 20px; font-size: 1rem; font-weight: 600;
+  background: var(--marinho); color: #FFFFFF;
+}
+.btn-principal:hover:not(:disabled) { background: var(--azul); }
+.btn-secundario {
+  width: 100%; margin-top: 10px; padding: 11px 16px; font-size: .92rem;
+  background: #FFFFFF; color: var(--marinho); border: 1px solid var(--line);
+}
+.btn-secundario:hover:not(:disabled) { border-color: var(--azul-claro); color: var(--azul-claro); }
+
+.orientacoes { margin: 24px 0 0; padding: 18px 20px; background: var(--cinza); border-radius: 12px; }
+.orientacoes h2 { margin: 0 0 8px; font-size: .92rem; font-weight: 600; color: var(--marinho); }
+.orientacoes ul { margin: 0; padding-left: 18px; font-size: .9rem; }
+.orientacoes li { margin-bottom: 6px; }
+.orientacoes li:last-child { margin-bottom: 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: .9em; background: #E1E7F0; padding: 1px 5px; border-radius: 4px; }
+
+/* Progresso */
+.progresso { margin-top: 22px; }
+.progresso-topo { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: .95rem; }
+.progresso-topo b { color: var(--marinho); }
+.progresso-topo span { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.barra { height: 10px; background: #E1E7F0; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+.barra-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--marinho), var(--azul-claro)); transition: width .3s; }
+.nota { margin: 0; font-size: .86rem; color: var(--muted); }
+.arquivos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.arquivo { font-size: .78rem; background: #E1E7F0; color: var(--marinho); padding: 2px 10px; border-radius: 12px; }
+.progresso.erro .barra-fill { background: var(--laranja); }
+.progresso.erro .nota { color: var(--laranja-texto); font-weight: 600; }
+.log { margin-top: 10px; }
+.log summary { cursor: pointer; font-size: .85rem; color: var(--azul); font-weight: 600; }
+.log pre {
+  margin: 8px 0 0; max-height: 220px; overflow: auto; white-space: pre-wrap;
+  background: var(--preto); color: var(--cinza); padding: 12px; border-radius: 8px; font-size: .75rem;
+}
+
+.rodape { margin-top: 18px; text-align: center; font-size: .8rem; color: var(--muted); }
+.rodape a { color: var(--muted); }
+.link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; }
+
+/* ===== Relatório em tela cheia ===== */
+.visualizador { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--cinza); z-index: 10; }
+.barra-relatorio {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; background: var(--marinho); color: #FFFFFF;
+}
+.barra-relatorio .titulo { font-weight: 700; font-size: .92rem; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.btn-barra {
+  padding: 7px 12px; font-size: .82rem; font-weight: 600; border-radius: 6px;
+  background: rgba(255,255,255,.1); color: #FFFFFF; border: 1px solid rgba(255,255,255,.25);
+}
+.btn-barra:hover { background: rgba(255,255,255,.2); }
+#quadroRelatorio { flex: 1; width: 100%; border: 0; background: var(--cinza); }
+body.relatorio-aberto { overflow: hidden; }
+
+
+/* ===== Conferência do Top 20 ===== */
+.etapa-top20 { position: fixed; inset: 0; z-index: 9; background: linear-gradient(135deg, var(--preto) 0%, var(--marinho) 55%, var(--azul) 100%); overflow: hidden; padding: 8px 10px; display: flex; justify-content: center; align-items: stretch; }
+.painel-top20 { width: 100%; max-width: none; min-height: 0; display: flex; flex-direction: column; background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.25); padding: 12px 18px 10px; }
+.painel-top20 h2 { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--marinho); }
+.painel-top20 .badge { margin: 0 8px 0 0; font-size: 11px; padding: 2px 9px; vertical-align: middle; }
+.painel-top20 .lead { margin: 2px 0 8px; font-size: .8rem; line-height: 1.35; }
+.tabela-rolagem { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+/* etapa 2: tabela de clientes + quadro com os totais por grupo de leitura ao lado */
+.corpo-top20 { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; }
+.corpo-top20 > .tabela-rolagem { min-width: 0; }
+.quadro-grupos { flex: 0 1 480px; min-width: 430px; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.bloco-grupos { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #F7F9FC; }
+.quadro-grupos h3 { margin: 0; font-size: .9rem; color: var(--marinho); }
+.quadro-grupos p { margin: 2px 0 6px; font-size: .72rem; color: var(--muted); line-height: 1.3; }
+.bloco-grupos .rolagem-grupos { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tabela-grupos { width: 100%; border-collapse: collapse; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.tabela-grupos th { position: sticky; top: 0; background: var(--marinho); color: #fff; font-weight: 600; padding: 4px 5px; text-align: left; white-space: nowrap; }
+.tabela-grupos thead tr + tr th { top: 23px; background: var(--azul, #1F5A96); font-weight: 500; font-size: .72rem; }
+.tabela-grupos th.grp { text-align: center; border-left: 1px solid rgba(255,255,255,.25); }
+.tabela-grupos td.ant { color: var(--muted); }
+.tabela-grupos th.num, .tabela-grupos td.num { text-align: right; }
+.tabela-grupos td { padding: 3px 5px; border-top: 1px solid var(--line); white-space: nowrap; }
+.tabela-grupos tr.alterado td { background: #FFF4EA; }
+.tabela-grupos tr.alterado td:first-child { box-shadow: inset 3px 0 0 var(--laranja); font-weight: 700; }
+.tabela-grupos tfoot td { position: sticky; bottom: 0; background: var(--marinho); color: #fff; font-weight: 700; }
+.tabela-grupos .neg { color: var(--laranja-texto); }
+.tabela-grupos tfoot .neg { color: #FFB37A; }
+.tabela-top20 td.ant { color: var(--muted); }
+/* tela mais estreita: os totais por grupo descem para baixo da tabela (lado a lado), e a tabela fica com a largura toda */
+@media (max-width: 1500px) { .corpo-top20 { flex-direction: column; } .quadro-grupos { flex: 0 0 auto; flex-direction: row; min-width: 0; height: 34vh; } .bloco-grupos { flex: 1 1 0; min-width: 0; } }
+@media (max-width: 900px) { .quadro-grupos { flex-direction: column; height: auto; } .bloco-grupos { flex: 0 0 auto; max-height: 30vh; } }
+.tabela-top20 { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.tabela-top20 th { position: sticky; top: 0; z-index: 1; background: var(--marinho); color: #fff; font-weight: 600; text-align: left; padding: 5px 6px; line-height: 1.2; vertical-align: bottom; }
+.tabela-top20 th.num, .tabela-top20 td.num { text-align: right; }
+.tabela-top20 th.ordenavel { cursor: pointer; user-select: none; }
+.tabela-top20 th.ordenavel:hover { background: var(--azul); }
+.tabela-top20 .seta { font-size: .7rem; opacity: .9; }
+.tabela-top20 td { padding: 3px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+.tabela-top20 tr:nth-child(even) td { background: #F7F8FA; }
+.tabela-top20 td.rest { padding: 2px 4px; text-align: center; }
+.btn-rest-linha { border: 1px solid var(--line); background: #fff; color: var(--azul); border-radius: 4px; cursor: pointer; font-size: .85rem; line-height: 1; padding: 3px 6px; }
+.btn-rest-linha:hover:not(:disabled) { background: #EEF4FB; }
+.btn-rest-linha:disabled { opacity: .25; cursor: default; }
+.tabela-top20 td.cli { min-width: 150px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.tabela-top20 input {
+  width: 86px; padding: 3px 6px; font: inherit; font-size: .8rem; text-align: right; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--preto);
+}
+.tabela-top20 input:focus { outline: 2px solid var(--azul-claro); outline-offset: 0; border-color: var(--azul-claro); }
+.tabela-top20 input[type="checkbox"] { width: auto; height: auto; padding: 0; margin: 0 0 0 6px; vertical-align: -2px; cursor: pointer; accent-color: var(--laranja); }
+.tabela-top20 td.minimo, .tabela-top20 th.th-minimo { white-space: nowrap; }
+.tabela-top20 input.alterado { border-color: var(--laranja); background: #FFF4EA; }
+.tabela-top20 input.invalido { border-color: #B42318; background: #FDECEA; }
+.tabela-top20 .orig { display: none; font-size: .7rem; color: var(--muted); text-align: right; }
+.acoes-top20 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); flex: none; }
+.acoes-top20 .btn { padding: 8px 14px; font-size: .86rem; font-weight: 600; }
+.acoes-top20 .btn-principal { width: auto; }
+.acoes-top20 .btn-secundario { width: auto; margin-top: 0; }
+.acoes-top20 .contador { margin-left: auto; font-size: .86rem; color: var(--muted); }
+.acoes-top20 .contador b { color: var(--laranja-texto); }
+
+@media (max-width: 520px) {
+  .painel { padding: 24px 20px 20px; }
+  .barra-relatorio .titulo { flex-basis: 100%; }
+}
+
+/* ===== Layout v2: cabeçalho com "Conectar pasta" (mesmo padrão do DRE Unificado) ===== */
+body { background: var(--cinza); background-attachment: scroll; min-height: 100%; display: flex; flex-direction: column; height: auto; }
+html { height: 100%; }
+.top { background: linear-gradient(135deg, var(--preto) 0%, var(--marinho) 55%, var(--azul) 100%); color: #fff; padding: 16px 20px 12px; }
+.top-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #9FB4D6; }
+.versao { text-transform: none; display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: rgba(255,255,255,.15); color: #fff; letter-spacing: 0; }
+.top h1 { margin: 2px 0 0; color: #fff; font-size: clamp(1.2rem, 3vw, 1.6rem); }
+.ferramentas { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn-top { padding: 9px 14px; border-radius: 8px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3); text-decoration: none; }
+.btn-top:hover:not(:disabled) { background: rgba(255,255,255,.22); }
+.btn-top:disabled { opacity: .6; cursor: wait; }
+.btn-top:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fonte-status { max-width: 1240px; margin: 8px auto 0; font-size: .85rem; color: #C8D4EA; }
+.top .progresso { max-width: 1240px; margin: 8px auto 0; }
+.prog-linha { display: flex; align-items: center; gap: 12px; font-size: .85rem; color: #D5E0F2; }
+.prog-linha .barra { flex: 0 1 320px; width: 320px; height: 8px; margin: 0; background: rgba(255,255,255,.2); }
+.prog-linha b { color: #fff; font-variant-numeric: tabular-nums; min-width: 38px; }
+.btn-cancelar { margin-left: auto; padding: 5px 12px; border-radius: 8px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+.btn-cancelar:hover { background: rgba(255,255,255,.24); }
+.btn-cancelar[hidden] { display: none; }
+.ajuda-pasta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.ajuda-pasta .btn-cancelar { margin-left: 0; }
+.ajuda-pasta-nota { display: block; margin-top: 6px; color: #C8D4EA; }
+.top .nota { color: #C8D4EA; margin-top: 4px; }
+.top .arquivo { background: rgba(255,255,255,.15); color: #fff; }
+.top .progresso.erro .nota { color: #FFC9A0; }
+.top .log summary { color: #C8D4EA; }
+.log-ferramentas { margin-top: 6px; }
+.log-ferramentas button { font: inherit; font-size: .78rem; padding: 3px 10px; border-radius: 6px; cursor: pointer; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+.conteudo { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.conteudo .orientacoes { max-width: 820px; width: calc(100% - 32px); margin: 24px auto; background: #fff; border: 1px solid var(--line); }
+#quadroRelatorio { flex: 1; width: 100%; min-height: calc(100vh - 150px); border: 0; background: var(--cinza); }
+body.relatorio-aberto { overflow: auto; }
+body.top20-aberto { overflow: hidden; }
+
+/* ===== Paleta e componentes do DRE_Unificado ===== */
+:root { --navy:#102840; --blue:#176b9c; --cyan:#16a5b8; --ink:#1f2d3d; --muted:#64748b; --line:#dbe4ec; --bg:#f3f6f9; }
+body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; }
+.top { background: linear-gradient(120deg, var(--navy), #174f70); padding: 22px 34px 18px; }
+.top-linha, .fonte-status, .top .progresso { max-width: none; }
+.eyebrow { color: #9fe1e7; font-size: 11px; letter-spacing: 1.6px; font-weight: 700; }
+.versao { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.4); font-size: 10.5px; letter-spacing: .6px; font-weight: 800; padding: 1px 9px; border-radius: 99px; }
+.top h1 { font-size: 26px; margin: 5px 0 3px; }
+.btn-top { border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 400; }
+.fgroup { display: flex; align-items: center; border: 1px solid rgba(255,255,255,.38); border-radius: 9px; background: rgba(255,255,255,.07); position: relative; }
+.fgroup[hidden] { display: none; }
+.fgroup .flabel { padding: 8px 10px; color: #d5e7ef; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .45px; }
+.fbtn { border: 0; border-left: 1px solid rgba(255,255,255,.25); background: transparent; color: #fff; padding: 8px 11px; font-size: 11px; font-weight: 800; cursor: pointer; }
+.fbtn:last-child { border-radius: 0 8px 8px 0; }
+.fbtn.active { background: #fff; color: #0d5f98; }
+.fgroup select { border: 0; border-left: 1px solid rgba(255,255,255,.25); border-radius: 0 8px 8px 0; background: transparent; color: #fff; padding: 8px 11px; font-size: 12px; cursor: pointer; }
+.fgroup select option { color: #111; }
+.dropdown { position: relative; display: inline-block; }
+.menu-pdf { position: relative; display: inline-block; }
+.barra-dados { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; background: var(--marinho); border-bottom: 1px solid rgba(255,255,255,.15); }
+.barra-dados[hidden] { display: none; }
+.barra-dados .menu-pdf-lista { left: 0; right: auto; }
+@media (max-width: 640px) { .barra-dados { padding: 10px; gap: 6px; } .barra-dados .btn-top { padding: 8px 10px; font-size: 12.5px; } }
+.menu-pdf-lista { position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 40; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 22px rgba(17,42,66,.18); padding: 6px 0; min-width: 250px; }
+.menu-pdf-lista[hidden] { display: none; }
+#menuBases { min-width: 340px; left: 0; right: auto; }
+#menuAcomp { min-width: 330px; }
+.card-extrair { background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
+.card-extrair[hidden] { display: none; }
+/* aba Base: o quadro fica no lugar do relatório (escondido) e rola por dentro */
+.card-extrair { flex: 1; min-height: 0; overflow: auto; background: var(--bg, #f4f7fa); }
+body.view-base #quadroRelatorio { display: none; }
+.card-extrair .dlg-corpo { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin: 16px auto; width: calc(100% - 32px); box-sizing: border-box; }
+.card-extrair .dlg-corpo { max-width: none; max-height: none; overflow: visible; padding: 16px 22px 18px; }
+.ext-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.ext-topo h2 { margin: 0; text-wrap: balance; }
+.ext-topo .dlg-nota { margin: 0; }
+.ext-grade { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 900px) { .ext-grade { grid-template-columns: 1fr; } }
+.ext-modo { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.card-extrair .dlg-meses { max-height: 260px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ext-baixar { margin-top: 10px; }
+.ext-baixar .dlg-btn { min-height: 40px; font-size: .92rem; }
+.ext-status { margin: 6px 0 0; }
+.ext-status button { margin-left: 6px; }
+#extResultado table { font-size: .82rem; border-collapse: collapse; margin-top: 6px; }
+#extResultado th, #extResultado td { padding: 2px 10px 2px 0; text-align: left; font-variant-numeric: tabular-nums; }
+.dlg-corpo { padding: 20px 22px; max-height: calc(100vh - 60px); overflow: auto; }
+.dlg-corpo h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.dlg-corpo h3 { margin: 10px 0 6px; font-size: .92rem; }
+.dlg-nota { margin: 0 0 8px; font-size: .84rem; color: #5b6b80; }
+.dlg-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 700px) { .dlg-grade { grid-template-columns: 1fr; } }
+.dlg-op { display: block; font-size: .86rem; margin: 3px 0; }
+.dlg-op small { display: block; margin-left: 22px; color: #5b6b80; font-size: .76rem; }
+.dlg-corpo textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+.dlg-corpo textarea:disabled { background: #f2f4f7; color: #8a96a8; }
+.dlg-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.dlg-rodape { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+.dlg-qtd { font-size: .82rem; color: #5b6b80; }
+.dlg-btn { display: inline-flex; align-items: center; width: auto; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.dlg-btn:hover { background: #f2f8fc; }
+.dlg-btn:disabled { opacity: .6; cursor: default; }
+.dlg-prim { background: var(--marinho); color: #fff; border-color: var(--marinho); }
+.dlg-prim:hover { background: var(--azul); }
+.dlg-arq { cursor: pointer; }
+.dlg-meses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; max-height: 190px; overflow: auto; font-size: .85rem; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.dlg-meses .futuro { color: #8a96a8; }
+#extResultado table { border-collapse: collapse; margin-top: 10px; font-size: .84rem; }
+#extResultado td, #extResultado th { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+#extResultado td:first-child, #extResultado th:first-child { text-align: left; }
+.acomp-opcoes { display: block; padding: 6px 14px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.acomp-opcoes label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+.acomp-opcoes select { font: inherit; font-weight: 400; font-size: 13px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; color: #111; background: #fff; }
+.menu-pdf-lista button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; padding: 9px 14px; cursor: pointer; }
+.menu-pdf-lista button:hover, .menu-pdf-lista button:focus-visible { background: #f2f8fc; outline: none; }
+.menu-pdf-lista small { display: block; font-weight: 400; font-size: 11.5px; color: #5b6b80; margin-top: 2px; }
+.dropdown > button { border: 0; border-left: 1px solid rgba(255,255,255,.25); border-radius: 0 8px 8px 0; background: transparent; color: #fff; padding: 8px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dropdown-content { display: none; position: absolute; right: 0; background: #fff; color: var(--ink); min-width: 220px; border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(17,42,66,.18); border-radius: 10px; z-index: 30; padding: 8px 0; max-height: 300px; overflow-y: auto; margin-top: 6px; }
+.dropdown-content label { display: block; padding: 7px 14px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.dropdown-content label:hover { background: #f2f8fc; }
+.dropdown-content hr { margin: 6px 0; border: none; border-top: 1px solid var(--line); }
+.dropdown.aberto .dropdown-content { display: block; }
+.fonte-status { margin-top: 10px; font-size: 11.5px; color: #bfe0eb; }
+.prog-linha .barra { height: 12px; border-radius: 8px; width: 380px; flex-basis: 380px; max-width: 60vw; }
+.prog-linha .barra-fill { background: linear-gradient(90deg, #16a5b8, #7ee0bc); }
+.top .progresso.erro .barra-fill { background: #e06a6a; }
+.top .log summary { font-size: 12px; font-weight: 700; color: #bfe0eb; }
+.top .log pre { background: rgba(0,0,0,.28); color: #e6f2f8; font: 11.5px/1.5 Consolas, "Courier New", monospace; }
+.nav { padding: 0 34px; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 2px; overflow: auto; }
+.nav[hidden] { display: none; }
+.tab { border: 0; background: none; padding: 14px 18px; color: var(--muted); font-weight: 650; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; font-family: inherit; }
+.tab.active { color: var(--blue); border-bottom-color: var(--cyan); }
+.conteudo .orientacoes { border-radius: 12px; }
+#quadroRelatorio { background: var(--bg); min-height: calc(100vh - 230px); }
+.btn-principal { background: var(--navy); } .btn-principal:hover:not(:disabled) { background: var(--blue); }
+@media (max-width: 900px) { .top, .nav { padding-left: 16px; padding-right: 16px; } }
+
+.vazio-wrap { max-width: none; width: 100%; margin: 0 auto; padding: 22px 34px 38px; }
+.vazio-wrap[hidden] { display: none; }
+.painel-vazio { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 3px 12px rgba(17,42,66,.045); padding: 18px; }
+.painel-vazio h2 { font-size: 16px; margin: 0 0 3px; color: var(--navy); }
+.painel-vazio .dica { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.vazio { padding: 34px; text-align: center; color: var(--muted); border: 1px dashed #b8c5cf; border-radius: 10px; background: #fafcfd; }
+.vazio b { color: var(--navy); }
+.esperados { margin: 16px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+.esperados li { margin-bottom: 5px; }
+.painel-vazio .rodape { text-align: left; margin: 12px 0 0; }
+.top .log { max-width: none; margin-top: 8px; }
+@media (max-width: 900px) { .vazio-wrap { padding-left: 16px; padding-right: 16px; } }
+
+/* ===== Visual simples: filtros em listas suspensas ===== */
+.filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: 14px; }
+.fsel { display: flex; flex-direction: column; gap: 3px; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .45px; color: #c8d6e5; transition: opacity .15s; }
+.fsel.inativo { opacity: .4; }
+.fsel select, .fsel .dropdown > button { min-width: 150px; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; background: rgba(255,255,255,.1); color: #fff; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; text-align: left; cursor: pointer; }
+.fsel select:disabled, .fsel .dropdown > button:disabled { cursor: default; opacity: .7; }
+.fsel select option { color: #111; }
+.dropdown-content { left: 0; right: auto; }
+.top h1 { margin-bottom: 0; }
+.top .progresso { margin-top: 12px; }
+
+/* ===== Compacto: título, filtros e abas ocupam menos espaço; a 1ª informação cabe na tela (1366×768) ===== */
+.top { padding: 8px 20px 8px; }
+.top-linha { gap: 6px 16px; }
+.top h1 { font-size: 15px; margin: 0; line-height: 1.25; }
+.eyebrow { font-size: 10px; letter-spacing: 1.2px; }
+.versao { font-size: 9.5px; padding: 0 7px; margin-left: 6px; }
+/* nuvem ao lado da versão: ✓ = alterações salvas na pasta do SharePoint · ✕ = não salvas (clique para sincronizar) */
+.versao-nuvem { white-space: nowrap; display: inline-flex; align-items: center; }
+.nuvem { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; margin-left: 6px; width: 30px; height: 20px;
+         padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; color: #fff; }
+.nuvem:hover, .nuvem:focus-visible { background: rgba(255,255,255,.18); outline: none; }
+.nuvem svg { width: 26px; height: 18px; display: block; }
+.nuvem .marca-ok { color: #86efac; } .nuvem .marca-erro { color: #fca5a5; }
+.nuvem-msg { margin-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #86efac; opacity: 0;
+  max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .3s ease; pointer-events: none; }
+.nuvem-msg.mostra { opacity: 1; }
+.nuvem-msg.some { opacity: 0; transition: opacity 1.2s ease; }
+@media (max-width: 760px) { .nuvem-msg { max-width: 150px; } }
+.nuvem.girando svg { animation: nuvemPulsa 1s ease-in-out infinite; }
+@keyframes nuvemPulsa { 50% { opacity: .45; } }
+#avisoSite { display: none; position: fixed; right: 16px; bottom: 16px; z-index: 9999; background: #1A2740; color: #fff; padding: 9px 14px;
+             border-radius: 8px; font-size: 12.5px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: 420px; }
+#avisoSite.erro { background: #9a3412; }
+.btn-top { padding: 5px 10px; font-size: 12px; }
+.filtros { margin-top: 6px; gap: 6px 14px; align-items: center; }
+.fsel { flex-direction: row; align-items: center; gap: 6px; font-size: 9.5px; }
+.fsel select, .fsel .dropdown > button { min-width: 120px; padding: 4px 8px; font-size: 12px; }
+.top .progresso { margin-top: 6px; }
+.prog-linha .barra { height: 8px; }
+.fonte-status { margin-top: 4px; }
+.nav { padding: 0 20px; }
+.tab { padding: 7px 14px; font-size: 13px; }
+.vazio-wrap { padding: 12px 20px 16px; }
+.painel-vazio { padding: 12px 16px; }
+.painel-vazio h2 { font-size: 14px; }
+.painel-vazio .dica { margin-bottom: 8px; }
+.vazio { padding: 16px; }
+.esperados { margin-top: 10px; font-size: 12px; }
+.esperados li { margin-bottom: 3px; }
+.painel-vazio .rodape { margin-top: 8px; }
+
+/* ===== Cabeçalho no mesmo layout do DRE Unificado: título à esquerda, filtros e botões à direita, na mesma linha ===== */
+.top-linha { flex-wrap: wrap; align-items: center; gap: 8px 14px; }   /* o que não couber (botões) desce para a linha de baixo, alinhado à direita */
+.fonte-status[hidden] { display: none; }
+.ferramentas { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+.filtros { flex-wrap: nowrap; }
+.top-linha h1 { white-space: nowrap; }
+.fsel select, .fsel .dropdown > button { padding: 5px 6px; max-width: 102px; text-overflow: ellipsis; }
+.fsel > span { padding: 4px 5px; letter-spacing: .2px; font-size: 9px; }
+.top { padding-right: 14px; }
+.fsel .dropdown > button { white-space: nowrap; }
+.filtros { gap: 6px; }
+.ferramentas { gap: 6px; }
+.ferramentas button, .ferramentas .btn { padding: 5px 6px; font-size: 12px; white-space: nowrap; }
+.top-linha h1 { font-size: 14px; }
+
+.top-linha > div:first-child { flex: 0 1 auto; }
+.filtros { margin: 0; flex: 1 1 auto; justify-content: flex-end; gap: 6px 10px; align-items: center; }
+.fsel { flex-direction: row; align-items: center; gap: 0; border: 1px solid rgba(255,255,255,.38); border-radius: 9px; background: rgba(255,255,255,.07); position: relative; color: #d5e7ef; font-size: 9.5px; font-weight: 750; letter-spacing: .45px; text-transform: uppercase; }
+.fsel > span { padding: 4px 8px; }
+.fsel select, .fsel .dropdown > button { min-width: 0; border: 0; border-left: 1px solid rgba(255,255,255,.25); border-radius: 0 8px 8px 0; background: transparent; padding: 5px 9px; font-size: 12px; font-weight: 700; color: #fff; text-transform: none; letter-spacing: 0; }
+.fsel select { font-weight: 400; }
+.ferramentas { gap: 6px 10px; }
+.fonte-status { margin: 4px 0 0; font-size: 11px; }
+.top .progresso { margin-top: 4px; }
+/* o relatório ocupa o resto da tela e rola por dentro */
+body.relatorio-aberto { height: 100vh; overflow: hidden; }
+body.relatorio-aberto .conteudo { min-height: 0; }
+#quadroRelatorio { min-height: 0; }
+.filtros-top20 { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 8px; flex: none; }
+.filtros-top20 input { width: 100%; max-width: 340px; padding: 5px 10px; font: inherit; font-size: .82rem; border: 1px solid var(--line); border-radius: 8px; }
+.sup-top20 { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; color: var(--navy, #102840); }
+.sup-top20 select { font: inherit; font-weight: 400; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+/* tempo estimado */
+.eta { margin-left: 14px; white-space: nowrap; font-weight: 700; color: #ffd166; font-variant-numeric: tabular-nums; }
+.eta[hidden] { display: none; }
+/* etapas da geração (gráficos, tabelas, KPIs) */
+.etapas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: #C8D4EA; }
+.etapas[hidden] { display: none; }
+.etapas li { display: inline-flex; align-items: center; gap: 5px; }
+.etapas li span { font-weight: 800; }
+.etapas li.ok span { color: #7ee0bc; }
+.etapas li.atual { color: #fff; font-weight: 700; }
+.etapas li.atual span { color: #ffd166; animation: pulsa 1s infinite alternate; }
+@keyframes pulsa { from { opacity: .35; } to { opacity: 1; } }
+
+/* ===== Celular / telas estreitas: cabeçalho em várias linhas, filtros e botões ocupando a largura, alvos de toque maiores ===== */
+.so-celular { display: none; margin-bottom: 10px; }
+#btnFiltrosCel { display: none; }
+@media (max-width: 1200px) {                 /* tablet / notebook pequeno: o cabeçalho quebra em linhas em vez de vazar */
+  .top-linha { flex-wrap: wrap; }
+  .top-linha h1 { white-space: normal; }
+  .filtros, .ferramentas { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  .top { padding: 8px 12px; }
+  .top-linha { flex-wrap: wrap; gap: 6px; }
+  .top-linha > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .top-linha h1 { white-space: normal; font-size: 14px; }
+  .filtros { flex-wrap: wrap; width: 100%; gap: 6px; }
+  .fsel { flex: 1 1 calc(50% - 6px); min-width: 0; }
+  .fsel > span { flex: none; }
+  .fsel select, .fsel .dropdown > button { flex: 1 1 0; min-width: 0; max-width: none; padding: 7px 8px; font-size: 13px; }
+  .fsel .dropdown { flex: 1 1 0; min-width: 0; } .fsel .dropdown > button { width: 100%; }
+  .ferramentas { flex-wrap: wrap; width: 100%; gap: 6px; }
+  .ferramentas button, .ferramentas .btn-top { flex: 1 1 calc(33% - 6px); min-width: 0; text-align: center; padding: 8px 4px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #btnFiltrosCel { display: inline-block; }
+  .top:not(.filtros-abertos) .filtros { display: none; }   /* filtros recolhidos atrás do botão "Filtros" */
+  #btnFiltrosCel[aria-expanded="true"] { background: rgba(255,255,255,.28); }
+  .top .fonte-status { font-size: 11px; }
+  .nav { padding: 0 6px; }
+  .tab { padding: 10px 12px; font-size: 13.5px; }
+  .vazio-wrap { padding: 10px 12px 16px; }
+  body.relatorio-aberto { height: 100dvh; }
+  #avisoSite { left: 12px; right: 12px; max-width: none; }
+  .so-celular { display: block; }
+}
+body.sem-pasta #btnPasta, body.sem-pasta #btnLimparCache { display: none; }
+/* Tour "Como usar": destaque no botão (o resto da tela escurece) e um balão com a explicação */
+.tour-luz { position: fixed; z-index: 100000; border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(8, 16, 30, .58);
+  outline: 3px solid #16a5b8; outline-offset: 2px; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
+.tour-luz.sem-alvo { width: 0 !important; height: 0 !important; outline: 0; left: 50% !important; top: 40% !important; }
+.tour-balao { position: fixed; z-index: 100001; width: min(380px, calc(100vw - 32px)); background: #fff; color: #1f2d3d; border-radius: 10px;
+  box-shadow: 0 12px 34px rgba(8, 16, 30, .35); padding: 14px 16px 12px; font: 14px/1.5 var(--fonte, system-ui, sans-serif); }
+.tour-balao .tour-cap { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #16a5b8; }
+.tour-balao h3 { margin: 2px 0 6px; font-size: 16px; color: #1A2740; text-wrap: balance; }
+.tour-balao p { margin: 0 0 6px; } .tour-balao ul { margin: 4px 0 6px; padding-left: 18px; } .tour-balao li { margin: 2px 0; }
+.tour-balao .tour-nota { font-size: 12.5px; color: #5b6b80; }
+.tour-pe { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.tour-pe .tour-n { font-size: 12px; color: #5b6b80; margin-right: auto; font-variant-numeric: tabular-nums; }
+.tour-pe button, .tour-caps button { font: 600 13px var(--fonte, system-ui, sans-serif); min-height: 36px; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid #dbe4ec; background: #fff; color: #1A2740; transition: background-color .12s; }
+.tour-pe button:hover, .tour-caps button:hover { background: #eef2f7; }
+.tour-pe button.tour-prox { background: #1A2740; color: #fff; border-color: #1A2740; }
+.tour-pe button.tour-prox:hover { background: #26375a; }
+.tour-caps { display: grid; gap: 6px; margin: 8px 0 2px; } .tour-caps button { text-align: left; }
+.tour-caps button small { display: block; font-weight: 400; color: #5b6b80; }
+.tour-balao button:focus-visible { outline: 2px solid #16a5b8; outline-offset: 2px; }
+@media (max-width: 640px) { .tour-balao { left: 16px !important; right: 16px; top: auto !important; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: auto; } }
+@media (prefers-reduced-motion: reduce) { .tour-luz { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-linha">
+    <div>
+      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao-nuvem"><span class="versao" id="versao">v202</span><button type="button" class="nuvem nuvem-erro" id="nuvem" title="Sem pasta conectada: as alterações ficam só neste navegador" aria-label="Situação do salvamento na nuvem"></button><span class="nuvem-msg" id="nuvemMsg" role="status" aria-live="polite"></span></span></div>
+      <h1 id="titulo">Análise de Faturamento — Água e Esgoto</h1>
+    </div>
+    <div class="filtros" id="filtros">
+      <label class="fsel" id="fgSup"><span>Superintendência</span><select id="selSupTop" disabled><option>—</option></select></label>
+      <label class="fsel" id="fgRef" title="Escolha até duas planilhas de orçado para comparar (Δ % e Δ R$)"><span>Comparar</span><select id="selRef1Top" disabled><option>—</option></select><select id="selRef2Top" disabled><option>—</option></select></label>
+      <label class="fsel" id="fgMes"><span>Mês</span><select id="selMesTop" disabled><option>—</option></select></label>
+      <div class="fsel" id="fgGrupo"><span>Grupo</span>
+        <div class="dropdown" id="ddGrupo"><button type="button" id="btnGrupo" disabled>Todos ▾</button><div class="dropdown-content" id="listaGrupos"></div></div></div>
+    </div>
+    <div class="ferramentas">
+      <span id="downloads" style="display:contents"></span>
+      <button type="button" class="btn-top" id="btnPasta">📁 Conectar pasta</button>
+      <button type="button" class="btn-top" id="btnFiltrosCel" aria-expanded="false" aria-controls="filtros" title="Mostrar ou esconder os filtros">⚙ Filtros</button>
+      <button type="button" class="btn-top" id="btnAbrirRel" title="Abrir um relatório já gerado (Relatorio_Faturamento.html, salvo na pasta a cada relatório gerado no computador) — é o jeito de ver no celular">📄 Abrir relatório</button>
+      <input type="file" id="inputRelatorio" accept=".html,.htm,.json,text/html,application/json" multiple hidden>
+      <button type="button" class="btn-top" id="btnTour" title="Passo a passo: o que faz cada botão e cada aba do painel">❔ Como usar</button>
+      <a class="btn-top" href="https://raniere3000-tech.github.io/bookcomercial/">🏠 Menu</a>
+      <button type="button" class="btn-top" id="btnAtualizar" hidden>↻ Atualizar</button>
+      <input type="file" id="inputPasta" webkitdirectory directory multiple hidden>
+    </div>
+  </div>
+  <div class="fonte-status" id="fonteStatus">Nenhuma pasta conectada.</div>
+  <div class="progresso" id="progresso" hidden>
+    <div class="prog-linha"><div class="barra"><div class="barra-fill" id="barraFill"></div></div><b id="statusPct">0%</b><span id="statusTexto">Preparando…</span><span class="eta" id="statusEta" hidden></span><button type="button" class="btn-cancelar" id="btnCancelar" hidden title="Parar o carregamento (por exemplo, para conectar outra pasta)">✕ Cancelar</button></div>
+    <p class="nota" id="statusNota"></p>
+    <ol class="etapas" id="listaEtapas" hidden aria-live="polite"></ol>
+    <div class="arquivos" id="listaArquivos" hidden></div>
+    <details class="log">
+      <summary>Detalhes da leitura</summary>
+      <div class="log-ferramentas"><button type="button" id="btnCopiarLog">Copiar detalhes</button></div>
+      <pre id="logExecucao">Nenhuma leitura realizada ainda.</pre>
+    </details>
+  </div>
+</header>
+
+<nav class="nav" id="nav" aria-label="Páginas do relatório">
+  <button class="tab active" data-view="resumo" type="button">Resumo</button>
+  <button class="tab" data-view="tabelas" type="button">Diretas</button>
+  <button class="tab" data-view="analise" type="button">Análise</button>
+  <button class="tab" data-view="indiretas" type="button">Indiretas</button>
+  <button class="tab" data-view="forecast" type="button">Forecast</button>
+  <button class="tab" data-view="dre" type="button">DRE</button>
+  <button class="tab" data-view="drehist" type="button">DRE histórico</button>
+  <button class="tab" data-view="fechamento" type="button">Fechamento</button>
+  <button class="tab" data-view="garantia" type="button">Garantia</button>
+  <button class="tab" data-view="plano" type="button">Plano de ação</button>
+  <button class="tab" data-view="onepage" type="button">One page</button>
+  <button class="tab" data-view="dados" type="button">Dados</button>
+  <button class="tab" data-view="base" type="button">Base</button>
+</nav>
+
+<main class="conteudo" id="inicio">
+  <div class="vazio-wrap" id="vazioWrap">
+    <div class="painel-vazio">
+      <h2 id="vazioTitulo">DRE: orçado × realizado</h2>
+      <div class="dica" id="vazioDica">Realizado do mês contra o orçado RF e o orçado SUP, por superintendência</div>
+      <div class="vazio so-celular"><b>No celular:</b> toque em <b>📄 Abrir relatório</b> e escolha o arquivo <code>Relatorio_Faturamento.html</code> na pasta do OneDrive/SharePoint.<br>
+        Ele é salvo na pasta sozinho sempre que o relatório é gerado no computador, com os ajustes do dia.</div>
+      <div class="vazio"><b>Sem dados para o período.</b><br>Conecte a pasta com os arquivos (fatura, consumo, cronograma, serviço avulso e orçados RF) usando o botão <b>📁 Conectar pasta</b>.</div>
+      <ul class="esperados">
+        <li><b>Fatura</b>, <b>consumo</b> (com o mês no nome, ex.: <code>Consumo 09-2026.csv</code>) e <b>cronograma</b> — CSV, XLSX ou XLS, do mês atual e do anterior.</li>
+        <li><b>Serviço avulso</b> (nome com "avulso") para as indiretas; <b>RF</b> (ex.: <code>RF01T26.xlsx</code>) e <b>RF SUP</b> para o orçado.</li>
+        <li>Tudo é processado no seu navegador; nenhum arquivo é enviado para servidor. Na primeira vez, o carregamento leva cerca de 1 minuto.</li>
+      </ul>
+      <p class="rodape"><a href="acompanhamento_faturamento.py" download>Baixar o script Python</a> ·
+        <button type="button" class="link-btn" id="btnLimparCache" title="Os arquivos já lidos ficam guardados no navegador para a próxima análise ser mais rápida. Apagar força a leitura completa.">Limpar arquivos guardados</button></p>
+    </div>
+  </div>
+  <!-- botões de gerar arquivos (Etapa 2, Executivo, Prints, One page, Acompanhamento): ficam no início da aba Dados -->
+  <div class="barra-dados" id="barraDados" hidden>
+    <button type="button" class="btn-top" id="btnEtapa2" hidden title="Reler a pasta e abrir a conferência dos clientes em análise (etapa 2), mesmo sem arquivo novo">✎ Etapa 2</button>
+    <span class="menu-pdf" id="menuPdfWrap"><button type="button" class="btn-top" id="btnPdf" hidden aria-haspopup="true" aria-expanded="false" aria-controls="menuPdf" title="PDF executivo conforme os filtros da tela">📄 Executivo ▾</button>
+      <span class="menu-pdf-lista" id="menuPdf" role="menu" hidden>
+        <button type="button" role="menuitem" data-modo="celular">📱 Para ler no celular<small>Folha em pé, letra grande, colunas principais</small></button>
+        <button type="button" role="menuitem" data-modo="a4">🖨 A4 para imprimir<small>Folhas deitadas, com todas as colunas</small></button>
+        <button type="button" role="menuitem" data-modo="juntar">🔗 Interior + Leste (um arquivo só)<small>A4: página inicial lado a lado, depois as páginas do Interior e as da Leste. Pede o Resumo para juntar do outro painel</small></button>
+        <button type="button" role="menuitem" data-modo="resumo">📦 Resumo para juntar<small>Baixa as seções deste painel em texto (não imagem), para juntar no painel da outra superintendência</small></button>
+      </span></span>
+    <span class="menu-pdf" id="menuPrintWrap"><button type="button" class="btn-top" id="btnPrint" hidden aria-haspopup="true" aria-expanded="false" aria-controls="menuPrint" title="Imagem em alta resolução de um quadro do painel, para colar na apresentação">🖼 Prints ▾</button>
+      <span class="menu-pdf-lista" id="menuPrint" role="menu" hidden>
+        <button type="button" role="menuitem" data-slides="1">📊 Slides da apresentação (PowerPoint)<small>DRE, Análise de Garantia, Andamento do mês (R$ e eventos) e Indiretas + Plano, com tabelas editáveis no modelo da apresentação</small></button>
+        <button type="button" role="menuitem" data-print="dre">DRE<small>Realizado + Forecast, sem a coluna Forecast</small></button>
+        <button type="button" role="menuitem" data-print="garantia">Análise de Garantia<small>Totais, resumo e garantia por grupo, com a linha dos divergentes</small></button>
+        <button type="button" role="menuitem" data-print="garantia-sem-div">Análise de Garantia — sem divergentes<small>O mesmo quadro, sem a linha dos divergentes (perda por não seguir o solicitado)</small></button>
+        <button type="button" role="menuitem" data-print="indiretas">Faturamento Indireto e Plano de Ação<small>Indiretas (R$) e, abaixo, o plano do mês</small></button>
+        <button type="button" role="menuitem" data-print="ind-ritmo">Indiretas — andamento do mês (R$)<small>Realizado × esperado no dia útil, em valores</small></button>
+        <button type="button" role="menuitem" data-print="ind-ritmo-ev">Indiretas — andamento do mês (eventos)<small>Realizado × esperado no dia útil, em eventos faturados</small></button>
+      </span></span>
+    <button type="button" class="btn-top" id="btnOnePage" hidden title="One page (acompanhamento do faturamento em uma página, conforme os filtros da tela)">📊 One page</button>
+    <button type="button" class="btn-top" id="btnCortadas" hidden title="Baixar o analítico (Excel) das ligações cortadas com Consumo Medido acima de 0 no mês, conforme os filtros da tela">✂ Cortadas com consumo</button>
+    <span class="menu-pdf" id="menuBasesWrap"><button type="button" class="btn-top" id="btnBases" hidden aria-haspopup="true" aria-expanded="false" aria-controls="menuBases" title="Bases analíticas em Excel, conforme os filtros da tela">📥 Bases analíticas ▾</button>
+      <span class="menu-pdf-lista" id="menuBases" role="menu" hidden>
+        <button type="button" role="menuitem" data-base="completa-atual">Base completa por matrícula — mês atual<small>Dados da matrícula, consumo medido e faturado (água e esgoto) e faturamento água, esgoto e total</small></button>
+        <button type="button" role="menuitem" data-base="completa-anterior">Base completa por matrícula — mês anterior<small>As mesmas colunas, para o mês anterior</small></button>
+        <button type="button" role="menuitem" id="btnExtrairAbrir">Por matrículas e meses…<small>Só as matrículas que você informar (colar ou arquivo) ou todas, nos meses que marcar</small></button>
+      </span></span>
+    <span class="menu-pdf" id="menuAcompWrap"><button type="button" class="btn-top" id="btnAcomp" hidden aria-haspopup="true" aria-expanded="false" aria-controls="menuAcomp" title="Tabelas da planilha de Acompanhamento Mensal (Excel, uma aba por tabela) da Superintendência e do mês escolhidos">📥 Acompanhamento ▾</button>
+      <span class="menu-pdf-lista" id="menuAcomp" hidden>
+        <span class="acomp-opcoes">
+          <label>Orçado do faturamento por ciclo <select id="acompOrcCiclo"></select></label>
+          <label>Orçado das indiretas <select id="acompOrcInd"></select></label>
+          <small>Vale só para este arquivo (não muda os orçados filtrados no painel). A escolha fica guardada neste navegador.</small>
+        </span>
+        <button type="button" id="btnAcompGerar">📥 Gerar Acompanhamento<small>Excel da Superintendência e do mês escolhidos no cabeçalho</small></button>
+        <button type="button" id="btnAcompZerar">↺ Zerar contagem semanal<small>Apaga as "fotos" guardadas das indiretas: o próximo arquivo começa do zero</small></button>
+      </span></span>
+  </div>
+  <input type="file" id="arqJuntar" accept=".json,application/json" hidden>
+  <!-- aba Base (do site): analítico das matrículas coladas, como a aba Base do painel da arrecadação -->
+  <section class="card-extrair" id="cardExtrair" hidden aria-labelledby="dlgExtrairTit">
+    <div class="dlg-corpo" id="frmExtrair">
+      <div class="ext-topo"><h2 id="dlgExtrairTit">Analítico por matrículas</h2>
+        <p class="dlg-nota">Cole as matrículas (ou carregue um arquivo), marque os meses e baixe. Todos os grupos, sem os filtros do cabeçalho. Até 150 mil linhas sai em Excel (uma aba por mês); acima disso, em CSV.</p></div>
+      <div class="ext-grade">
+        <div>
+          <h3>1. Matrículas</h3>
+          <div class="ext-modo"><label class="dlg-op"><input type="radio" name="extModo" value="lista" checked> Só as matrículas abaixo</label>
+            <label class="dlg-op"><input type="radio" name="extModo" value="todas"> Todas (base completa)</label></div>
+          <textarea id="extLigs" rows="12" placeholder="Cole aqui as matrículas (uma por linha, ou separadas por espaço, vírgula ou ponto e vírgula). Pode colar direto de uma coluna do Excel."></textarea>
+          <div class="dlg-acoes"><label class="dlg-btn dlg-arq">Carregar de arquivo (Excel, CSV ou TXT)<input type="file" id="extArquivo" accept=".xlsx,.xls,.csv,.txt" hidden></label>
+            <button type="button" class="dlg-btn" id="extLimpar">Limpar</button><span id="extQtd" class="dlg-qtd">0 matrículas</span></div>
+        </div>
+        <div>
+          <h3>2. Meses</h3>
+          <div id="extMeses" class="dlg-meses"></div>
+          <div class="dlg-acoes"><button type="button" class="dlg-btn" id="extTodosMeses">Marcar todos</button><button type="button" class="dlg-btn" id="extNenhumMes">Desmarcar</button></div>
+        </div>
+        <div>
+          <h3>3. Formato</h3>
+          <label class="dlg-op"><input type="radio" name="extFormato" value="matricula" checked> Uma linha por matrícula e mês<small>Dados da matrícula, consumos e faturamento água, esgoto e total</small></label>
+          <label class="dlg-op"><input type="radio" name="extFormato" value="linhas"> Linhas da base (todas as colunas)<small>Uma linha por rubrica, como vem da fatura</small></label>
+          <div class="dlg-acoes ext-baixar"><button type="button" class="dlg-btn dlg-prim" id="extGerar">📥 Baixar analítico</button></div>
+          <p id="extStatus" class="dlg-qtd ext-status" role="status"></p>
+          <div id="extResultado"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <iframe id="quadroRelatorio" title="Relatório comparativo de água e esgoto" hidden></iframe>
+</main>
+
+<div class="etapa-top20" id="etapaTop20" hidden>
+  <div class="painel-top20">
+    <h2 id="top20Titulo"><span class="badge">Etapa 2 · Conferência</span><span id="top20TituloTexto"></span></h2>
+    <p class="lead"><span id="textoFiltro"></span>Maiores <b>Consumo Faturado</b> do mês atual. Se quiser, altere o consumo ou o valor total (água + esgoto) de algum cliente. Ao aplicar, toda a análise e a comparação usam os valores alterados. Os arquivos da pasta não são modificados.</p>
+    <p class="nota" id="notaLeitura" hidden style="flex:none;margin:0 0 6px;font-size:.78rem;color:var(--muted);"></p>
+    <p class="nota nota-ajustes" id="notaAjustes" hidden style="flex:none;color:var(--azul, #1e40af);font-weight:600;font-size:.8rem;margin:0 0 6px;"></p>
+    <p class="nota" id="avisoTop20" hidden style="flex:none;color:var(--laranja-texto);font-weight:600;font-size:.8rem;margin:0 0 6px;">A coluna "Situacao Conta" não foi encontrada nos arquivos, então abaixo aparece o Top 20 de maior consumo de todas as contas.</p>
+    <div class="filtros-top20">
+      <input type="search" id="buscaTop20" placeholder="Filtrar por ligação, cliente ou grupo…" aria-label="Filtrar clientes">
+      <label class="sup-top20">Superintendência <select id="supTop20" aria-label="Filtrar por superintendência"><option value="">Todas</option></select></label>
+    </div>
+    <div class="corpo-top20">
+    <div class="tabela-rolagem">
+      <table class="tabela-top20">
+        <thead><tr>
+          <th>#</th><th>Ligação</th><th>Grupo</th><th>SUP</th><th>Cliente</th><th>Categoria</th><th>Situação conta</th>
+          <th class="num" title="Quantidade de economias da ligação no mês">Economias</th>
+          <th class="num th-minimo" title="Mínimo da ligação pela estrutura tarifária (m³). Marque para jogar o consumo para o mínimo; o valor é recalculado pela tarifa.">Mínimo (m³) <input type="checkbox" id="chkMinTodos" title="Marcar/desmarcar o mínimo em todas as ligações visíveis" aria-label="Jogar todas as ligações visíveis para o mínimo"></th>
+          <th class="num" id="thConsumoAnt" title="Consumo Faturado no mês anterior">Consumo mês ant.</th>
+          <th class="num ordenavel" data-ordem="consumo" tabindex="0" title="Ordenar">Consumo Faturado (m³) <span class="seta"></span></th>
+          <th class="num" id="thValorAnt" title="Valor total no mês anterior">Valor mês ant.</th>
+          <th class="num ordenavel" data-ordem="valor" tabindex="0" title="Ordenar">Valor total (R$) <span class="seta"></span></th>
+          <th class="th-rest" title="Restaurar os valores originais só da linha"></th>
+        </tr></thead>
+        <tbody id="corpoTop20"></tbody>
+      </table>
+    </div>
+    <aside class="quadro-grupos" aria-label="Totais por grupo de leitura">
+      <section class="bloco-grupos">
+      <h3>Totais por grupo de leitura</h3>
+      <p id="notaGrupos">Soma de todas as ligações de cada grupo no mês, já com as alterações feitas na tabela (grupo alterado em laranja).</p>
+      <div class="rolagem-grupos">
+        <table class="tabela-grupos">
+          <thead>
+            <tr><th rowspan="2">Grupo</th><th colspan="2" class="grp">Consumo (m³)</th><th colspan="2" class="grp">Faturamento (R$)</th>
+                <th rowspan="2" class="num th-delta" title="Faturamento do mês contra o mês anterior">Δ fat.</th></tr>
+            <tr><th class="num mes-at">Atual</th><th class="num mes-ant">Anterior</th>
+                <th class="num mes-at">Atual</th><th class="num mes-ant">Anterior</th></tr>
+          </thead>
+          <tbody id="corpoGrupos"></tbody>
+          <tfoot id="totalGrupos"></tfoot>
+        </table>
+      </div>
+      </section>
+      <section class="bloco-grupos">
+      <h3>Clientes em análise por grupo</h3>
+      <p>Soma só dos clientes da tabela ao lado (em análise), com as alterações; mês anterior das mesmas ligações.</p>
+      <div class="rolagem-grupos">
+        <table class="tabela-grupos">
+          <thead>
+            <tr><th rowspan="2">Grupo</th><th rowspan="2" class="num" title="Clientes em análise do grupo">Clientes</th><th colspan="2" class="grp">Consumo (m³)</th><th colspan="2" class="grp">Faturamento (R$)</th>
+                <th rowspan="2" class="num th-delta" title="Faturamento do mês contra o mês anterior">Δ fat.</th></tr>
+            <tr><th class="num mes-at">Atual</th><th class="num mes-ant">Anterior</th>
+                <th class="num mes-at">Atual</th><th class="num mes-ant">Anterior</th></tr>
+          </thead>
+          <tbody id="corpoGruposAnalise"></tbody>
+          <tfoot id="totalGruposAnalise"></tfoot>
+        </table>
+      </div>
+      </section>
+    </aside>
+    </div>
+    <div class="acoes-top20">
+      <button type="button" class="btn btn-principal" id="btnAplicar">Aplicar alterações e gerar relatório</button>
+      <button type="button" class="btn btn-secundario" id="btnRestaurar">Restaurar originais</button>
+      <button type="button" class="btn btn-secundario" id="btnPular">Pular, usar valores originais</button>
+      <span class="contador" id="contadorTop20"></span>
+    </div>
+  </div>
+</div>
+
+<script src="faturamento/assets/tarifa.js"></script>
+<script>
+(() => {
+  // Outros sites do mesmo endereço (raniere3000-tech.github.io) dividem o armazenamento do navegador com este: tudo o
+  // que é guardado aqui (pasta conectada, arquivos já lidos, edições) leva este prefixo para não misturar as pastas.
+  const ESCOPO = "previa_de_fat_leste";
+  window.ESCOPO_ARMAZENAMENTO = ESCOPO;            // o relatório (quadro) usa o mesmo prefixo
+  const VERSAO_SITE = "v202-20261228"; // muda a cada alteração: o selo do cabeçalho é derivado daqui
+  try { document.getElementById("versao").textContent = VERSAO_SITE.split("-")[0]; } catch (e) {}
+  const EXTENSOES = [".csv", ".xlsx", ".xls"];
+  const SAIDAS = {
+    "Relatorio_Comparativo.html": { rotulo: "", tipo: "text/html" },
+    "Top100_Quedas_Consumo.xlsx": { rotulo: "Baixar Top 100 (Excel)", tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+    "Base_Compilada_HISTORICO.xlsx": { rotulo: "", tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+  };
+  const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+  const $ = (id) => document.getElementById(id);
+  const btnPasta = $("btnPasta"), btnAtualizar = $("btnAtualizar"), btnEtapa2 = $("btnEtapa2");
+  const inputPasta = $("inputPasta"), progresso = $("progresso");
+
+  let worker = null;
+  let pastaHandle = null;
+  let rodando = false;
+  // Filtro de mês: cada mês escolhido é uma análise inteira refeita no Python (com a base já lida) e guardada aqui
+  // até a próxima leitura da pasta — voltar a um mês já gerado é imediato. mesUltimo = mês mais recente da base.
+  let relPorMes = new Map(), mesUltimo = null, mesesTodos = null, trocandoMes = null, manterView = false;
+
+  // ===== Tudo o que é editado no relatório fica num arquivo só da pasta conectada (sincronizada com o SharePoint):
+  // ajustes_relatorio.json — justificativas, forecast editado, Situação dos grupos e ajustes da etapa 2.
+  // O arquivo antigo das justificativas (justificativas_relatorio.json) é lido e incorporado na primeira vez.
+  // As gravações passam por uma fila: duas alterações seguidas não se atropelam.
+  const ARQ_AJUSTES = "ajustes_relatorio.json", ARQ_JUST_ANTIGO = "justificativas_relatorio.json";
+  let filaGravacao = Promise.resolve();
+  async function permissaoGravar() {
+    let perm = await pastaHandle.queryPermission({ mode: "readwrite" });
+    if (perm !== "granted") perm = await pastaHandle.requestPermission({ mode: "readwrite" });
+    return perm === "granted";
+  }
+  async function lerJson(nome) {
+    try {
+      const texto = await (await (await pastaHandle.getFileHandle(nome)).getFile()).text();
+      return texto.trim() ? JSON.parse(texto) : {};
+    } catch (e) {
+      if (e && e.name === "NotFoundError") return {};
+      throw e;
+    }
+  }
+  // ===== Cópia do relatório na pasta (para abrir no celular, onde não dá para conectar a pasta) =====
+  // Relatorio_Faturamento.html = o relatório gerado + os ajustes do momento (forecast, situação, garantia, justificativas...)
+  // embutidos em <script id="ajustes-copia">; no celular o relatório lê esses ajustes (somente leitura).
+  const ARQ_COPIA = "Relatorio_Faturamento.html";
+  let htmlAtual = null, timerCopia = null;
+  const RE_COPIA = /<script type="application\/json" id="ajustes-copia"[^>]*>[\s\S]*?<\/script>/;
+  function comAjustes(html, ajustes) {
+    const tag = `<script type="application/json" id="ajustes-copia" data-salvo="${new Date().toISOString()}">`
+      + JSON.stringify(ajustes || {}).replace(/</g, "\\u003c") + "<\/script>";
+    html = html.replace(RE_COPIA, "");
+    const i = html.indexOf("</head>");
+    return i >= 0 ? html.slice(0, i) + tag + html.slice(i) : tag + html;
+  }
+  async function salvaCopia() {
+    timerCopia = null;
+    if (!htmlAtual || !pastaHandle) return;
+    try {
+      if ((await pastaHandle.queryPermission({ mode: "readwrite" })) !== "granted") return;   // não pede permissão só para a cópia
+      const ajustes = await lerUnificado().catch(() => ({}));
+      const fh = await pastaHandle.getFileHandle(ARQ_COPIA, { create: true });
+      const w = await fh.createWritable();
+      await w.write(comAjustes(htmlAtual, ajustes));
+      await w.close();
+    } catch (e) { console.warn("Cópia do relatório para o celular não foi salva", e); }
+  }
+  function agendaCopia(ms) { if (!htmlAtual) return; clearTimeout(timerCopia); timerCopia = setTimeout(salvaCopia, ms); }
+
+  async function lerUnificado() {
+    const d = await lerJson(ARQ_AJUSTES);
+    if (!d.justificativas) {
+      const antigo = await lerJson(ARQ_JUST_ANTIGO).catch(() => ({}));
+      if (Object.keys(antigo).length) d.justificativas = antigo;
+    }
+    return d;
+  }
+  window.arquivoCompartilhado = {
+    disponivel: () => !!pastaHandle,
+    pasta: () => (pastaHandle ? pastaHandle.name : ""),
+    async ler() {
+      if (!pastaHandle) return null;
+      try {
+        if ((await pastaHandle.queryPermission({ mode: "read" })) !== "granted") return null;
+        return await lerUnificado();
+      } catch (e) { console.warn("Ajustes compartilhados: leitura falhou", e); return null; }
+    },
+    // altera(dados) muda o objeto lido do arquivo; o resultado é gravado de volta. Devolve { ok, dados | motivo }.
+    atualizar(altera) {
+      const tarefa = filaGravacao.then(async () => {
+        if (!pastaHandle) return { ok: false, motivo: "nenhuma pasta conectada pelo botão de pasta (Chrome/Edge)" };
+        try {
+          if (!(await permissaoGravar())) return { ok: false, motivo: "sem permissão para gravar na pasta" };
+          const dados = await lerUnificado();
+          altera(dados);
+          const fh = await pastaHandle.getFileHandle(ARQ_AJUSTES, { create: true });
+          const w = await fh.createWritable();
+          await w.write(JSON.stringify(dados, null, 2));
+          await w.close();
+          try { ultimaModificacao = (await fh.getFile()).lastModified; } catch (e) {}
+          try { canalAjustes && canalAjustes.postMessage("mudou"); } catch (e) {}     // outras abas deste PC atualizam na hora
+          agendaCopia(120000);                     // a cópia do celular recebe os ajustes novos (2 min depois da última alteração)
+          return { ok: true, dados };
+        } catch (e) {
+          console.warn("Ajustes compartilhados: gravação falhou", e);
+          return { ok: false, motivo: String((e && e.message) || e) };
+        }
+      });
+      filaGravacao = tarefa.catch(() => {});
+      return tarefa;
+    },
+  };
+
+  window.justificativasCompartilhadas = {
+    disponivel: () => !!pastaHandle,
+    pasta: () => (pastaHandle ? pastaHandle.name : ""),
+    async ler() { const d = await window.arquivoCompartilhado.ler(); return d ? (d.justificativas || {}) : null; },
+    async gravar(chave, html) {
+      const atualizado = new Date().toISOString();
+      const r = await window.arquivoCompartilhado.atualizar((d) => { d.justificativas = d.justificativas || {}; d.justificativas[chave] = { html, atualizado }; });
+      return r.ok ? { ok: true, atualizado } : r;
+    },
+  };
+  // ===== Nuvem ao lado da versão: ✓ tudo salvo na pasta do SharePoint · ✕ alterações não salvas / sem pasta =====
+  // Clicar sincroniza: grava de novo tudo o que está na tela (justificativas, forecast, Situação, ajustes da etapa 2) e relê a pasta.
+  const SVG_NUVEM = (ok) => '<svg viewBox="0 0 26 18" aria-hidden="true"><path d="M7.2 16.2h12.3a4.4 4.4 0 0 0 .5-8.8 6 6 0 0 0-11.5-1.6A5.2 5.2 0 0 0 7.2 16.2z" '
+    + 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+    + (ok ? '<path class="marca-ok" d="M9.8 10.9l2.3 2.3 4.4-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+          : '<path class="marca-erro" d="M10.6 8.6l4.8 4.8M15.4 8.6l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')
+    + '</svg>';
+  const nuvem = $("nuvem");
+  let etapa2Pendente = null;                      // ajustes da etapa 2 que não chegaram à pasta (o clique na nuvem tenta de novo)
+  window.estadoNuvem = (ok, texto) => {
+    nuvem.innerHTML = SVG_NUVEM(ok);
+    nuvem.classList.toggle("nuvem-erro", !ok);
+    nuvem.title = texto + " — clique para sincronizar e salvar";
+    nuvem.setAttribute("aria-label", nuvem.title);
+  };
+  // "Salvo" de cada alteração: texto curto ao lado da nuvem do cabeçalho (some sozinho), em vez do aviso grande no canto da
+  // tela, que ficava por cima da tabela enquanto a pessoa digitava. Erros continuam no aviso grande.
+  let nuvemMsgT = null;
+  window.salvoNuvem = (texto) => {
+    const m = $("nuvemMsg"); if (!m) return false;
+    const h = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    m.textContent = "✓ " + texto + " · " + h; m.title = texto + " às " + h;
+    m.classList.remove("some"); m.classList.add("mostra");
+    clearTimeout(nuvemMsgT); nuvemMsgT = setTimeout(() => { m.classList.add("some"); }, 3500);
+    return true;
+  };
+  function nuvemInicial() {
+    if (!pastaHandle) window.estadoNuvem(false, "Sem pasta conectada: as alterações ficam só neste navegador");
+    else if (!etapa2Pendente) window.estadoNuvem(true, `Pasta "${pastaHandle.name}" conectada`);
+  }
+  window.avisoSite = (texto, erro) => {
+    let el = $("avisoSite");
+    if (!el) { el = document.createElement("div"); el.id = "avisoSite"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+    el.textContent = texto; el.className = erro ? "erro" : ""; el.style.display = "block";
+    clearTimeout(window.avisoSite.t); window.avisoSite.t = setTimeout(() => { el.style.display = "none"; }, erro ? 9000 : 5000);
+  };
+  async function sincronizarNuvem() {
+    if (!pastaHandle) { window.avisoSite("Conecte a pasta do SharePoint (📁 Conectar pasta) para salvar na nuvem.", true); nuvemInicial(); return; }
+    nuvem.classList.add("girando");
+    try {
+      if (!(await permissaoGravar())) { window.estadoNuvem(false, "Sem permissão para gravar na pasta"); window.avisoSite("Sem permissão para gravar na pasta: permita a edição quando o navegador perguntar.", true); return; }
+      let ok = true;
+      if (etapa2Pendente) ok = (await guardaAjustes(etapa2Pendente.ref, etapa2Pendente.ajustes)).ok && ok;
+      const w = quadro().hidden ? null : janela();
+      if (w && w.sincronizarTudo) ok = (await w.sincronizarTudo()) && ok;
+      else ok = (await window.arquivoCompartilhado.atualizar(() => {})).ok && ok;
+      window.estadoNuvem(ok, ok ? `Tudo salvo na pasta "${pastaHandle.name}"` : "Há alterações que não foram salvas na pasta");
+      window.avisoSite(ok ? `Sincronizado: tudo salvo na pasta "${pastaHandle.name}"` : "Não foi possível salvar tudo na pasta do SharePoint", !ok);
+    } finally { nuvem.classList.remove("girando"); }
+  }
+  nuvem.addEventListener("click", sincronizarNuvem);
+  nuvemInicial();
+
+  // ===== Sincronização contínua entre as versões abertas (outros PCs pela pasta do OneDrive, outras abas na hora) =====
+  // A cada 2 s o site olha a data do ajustes_relatorio.json: se outra pessoa salvou (o OneDrive trouxe o arquivo novo),
+  // o relatório aberto relê a pasta e aplica. Ao voltar para a aba também confere na hora.
+  let ultimaModificacao = null, canalAjustes = null;
+  try { canalAjustes = new BroadcastChannel(ESCOPO + ":faturamento_ajustes"); canalAjustes.onmessage = () => avisaRelatorio(); } catch (e) { /* sem BroadcastChannel */ }
+  function avisaRelatorio() {
+    try { const w = quadro().hidden ? null : janela(); if (w && w.puxarTudoDaPasta) w.puxarTudoDaPasta(); } catch (e) {}
+  }
+  async function verificaPasta() {
+    if (!pastaHandle) return;
+    try {
+      if ((await pastaHandle.queryPermission({ mode: "read" })) !== "granted") return;
+      const f = await (await pastaHandle.getFileHandle(ARQ_AJUSTES)).getFile();
+      if (ultimaModificacao !== null && f.lastModified !== ultimaModificacao) avisaRelatorio();
+      ultimaModificacao = f.lastModified;
+    } catch (e) { /* arquivo ainda não existe */ }
+  }
+  setInterval(verificaPasta, 2000);              // olhar a data do arquivo é leve: 2 s deixa a espera só por conta do OneDrive
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { verificaPasta(); avisaRelatorio(); } });
+  window.addEventListener("focus", () => verificaPasta());
+
+  let urlsCriadas = [];
+
+  const ehEntrada = (nome) =>
+    EXTENSOES.some((ext) => nome.toLowerCase().endsWith(ext)) && !(nome in SAIDAS) && !nome.startsWith("~$");
+
+  const nomeMes = (ref) => {
+    if (!ref || !ref.includes("/")) return ref || "";
+    const [m, a] = ref.split("/");
+    return `${MESES[parseInt(m, 10) - 1]}/${a}`;
+  };
+
+  function pegaWorker() {
+    if (!worker) {
+      worker = new Worker("analisador.worker.js?v=" + VERSAO_SITE + "&escopo=" + encodeURIComponent(ESCOPO));
+      worker.onmessage = (e) => trataMensagem(e.data);
+      worker.onerror = (e) => {
+        worker = null;
+        mostraErro("Não foi possível carregar o Python no navegador. Verifique a internet e tente de novo.", e.message || "");
+      };
+    }
+    return worker;
+  }
+
+  // Etapas da geração: o item em andamento e os já concluídos (gráficos, tabelas, KPIs, abas)
+  let etapas = [];
+  function limpaEtapas() { etapas = []; $("listaEtapas").innerHTML = ""; $("listaEtapas").hidden = true; }
+  function registraEtapa(texto, concluir) {
+    if (!/^(Criando|Calculando|Montando)/.test(texto) && !concluir) return;
+    const ultima = etapas[etapas.length - 1];
+    if (ultima && !ultima.ok && ultima.texto !== texto) ultima.ok = true;
+    if (!concluir && (!ultima || ultima.texto !== texto)) etapas.push({ texto, ok: false });
+    if (concluir && ultima) ultima.ok = true;
+    const lista = $("listaEtapas");
+    lista.hidden = !etapas.length;
+    lista.innerHTML = etapas.slice(-8).map((e) =>
+      `<li class="${e.ok ? "ok" : "atual"}"><span>${e.ok ? "✓" : "●"}</span>${escapa(e.texto)}</li>`).join("");
+  }
+
+  // ===== Tempo estimado para terminar =====
+  // Fase 1: ler a pasta até a conferência do Top 20 (0–52%). Fase 2: gerar o relatório (52–100%).
+  // Usa o tempo da última execução neste navegador (quanto cada faixa da barra levou), ajustado ao ritmo de agora;
+  // na primeira vez, sem histórico, projeta pelo ritmo da própria barra. O valor conta os segundos entre as mensagens.
+  const ETA_LS = ESCOPO + ":faturamento_eta_v1";
+  let eta = { fase: null, t0: null, pontos: [], fim: null, timer: null };
+  const etaHistorico = () => { try { return JSON.parse(localStorage.getItem(ETA_LS) || "{}"); } catch (e) { return {}; } };
+  function iniciaEta(fase) {
+    paraEta();
+    eta = { fase, t0: null, pontos: [], fim: null, timer: setInterval(mostraEta, 1000) };
+  }
+  function paraEta() {
+    if (eta.timer) clearInterval(eta.timer);
+    eta.timer = null; eta.fim = null;
+    $("statusEta").hidden = true;
+  }
+  function salvaEta() {
+    if (eta.fase && eta.pontos.length > 2) {
+      const h = etaHistorico(); h[eta.fase] = eta.pontos.filter((_, i, a) => i % Math.ceil(a.length / 60) === 0 || i === a.length - 1);
+      try { localStorage.setItem(ETA_LS, JSON.stringify(h)); } catch (e) { /* sem armazenamento */ }
+    }
+    paraEta();
+  }
+  function tempoNoHistorico(pts, p) {           // segundos que a execução anterior levou até chegar em p%
+    if (!pts || pts.length < 2 || p < pts[0][0]) return null;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i][0] >= p) {
+        const [p0, t0] = pts[i - 1], [p1, t1] = pts[i];
+        return p1 === p0 ? t1 : t0 + (t1 - t0) * (p - p0) / (p1 - p0);
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+  function atualizaEta(p) {
+    if (!eta.fase) return;
+    const agora = performance.now();
+    if (eta.t0 === null) eta.t0 = agora;
+    const decorrido = (agora - eta.t0) / 1000;
+    eta.pontos.push([p, Math.round(decorrido * 10) / 10]);
+    const [ini, fim] = eta.fase === "f1" ? [0, 52] : [52, 100];
+    let resta = null;
+    const h = etaHistorico()[eta.fase];
+    const tp = tempoNoHistorico(h, p);
+    if (h && tp !== null && tp > 2 && decorrido > 2) {
+      const total = h[h.length - 1][1], ritmo = Math.min(3, Math.max(0.33, decorrido / tp));
+      resta = Math.max(0, (total - tp) * ritmo);
+    } else {
+      const feito = (p - ini) / (fim - ini);
+      if (feito > 0.06 && decorrido > 3) resta = decorrido * (1 - feito) / feito;
+    }
+    if (resta === null) return;
+    const novoFim = agora + resta * 1000;
+    eta.fim = eta.fim === null ? novoFim : eta.fim * 0.6 + novoFim * 0.4;   // suaviza saltos entre mensagens
+    mostraEta();
+  }
+  function mostraEta() {
+    const el = $("statusEta");
+    if (!eta.fim) { el.hidden = true; return; }
+    const s = Math.max(0, Math.round((eta.fim - performance.now()) / 1000));
+    const alvo = eta.fase === "f1" ? " para a conferência" : " para o relatório";
+    if (s < 5) { el.textContent = "⏱ quase pronto"; el.hidden = false; return; }
+    const m = Math.floor(s / 60), r = Math.round((s % 60) / 5) * 5;
+    const txt = s < 60 ? `~${Math.ceil(s / 5) * 5} s` : r === 60 ? `~${m + 1} min` : `~${m} min ${String(r).padStart(2, "0")} s`;
+    el.textContent = `⏱ faltam ${txt}${alvo}`;
+    el.hidden = false;
+  }
+
+  function setStatus(texto, pct) {
+    registraEtapa(texto, texto === "Finalizado" || texto === "Relatório gerado");
+    $("statusTexto").textContent = texto;
+    if (typeof pct === "number") {
+      const p = Math.max(0, Math.min(100, pct));
+      $("barraFill").style.width = p + "%";
+      $("statusPct").textContent = Math.round(p) + "%";
+    }
+  }
+
+  // "Conectar pasta" fica sempre disponível: durante um carregamento, ele cancela o atual e abre a escolha da pasta
+  function bloqueia(sim) {
+    rodando = sim;
+    btnAtualizar.disabled = sim;
+    btnEtapa2.disabled = sim;
+    $("btnCancelar").hidden = !sim;
+    clearTimeout(avisoLento);
+  }
+  // Cancelar: descarta a leitura em andamento (o Python é reiniciado na próxima vez). Serve, por exemplo, quando a
+  // pasta conectada mudou de nome no OneDrive e o carregamento não avança.
+  let execucao = 0, avisoLento = null;
+  function cancelaExecucao(motivo) {
+    execucao++;
+    idb.set("pasta", null);                       // recarregar a página não volta a tentar a pasta que travou
+    pickerSeguro(true);
+    if (worker) { try { worker.terminate(); } catch (e) {} worker = null; }
+    trocandoMes = null;
+    if (esperaAcomp) { esperaAcomp({ tipo: "acompanhamentoErro", motivo: "carregamento cancelado" }); esperaAcomp = null; }
+    if (esperaExtrair) { esperaExtrair({ tipo: "extracaoErro", motivo: "carregamento cancelado" }); esperaExtrair = null; }
+    if (esperaEscalonamento) { esperaEscalonamento({ tipo: "escalonamentoErro", motivo: "carregamento cancelado" }); esperaEscalonamento = null; }
+    fechaRelatorio();
+    progresso.hidden = false;
+    progresso.classList.add("erro");
+    setStatus("Carregamento cancelado", 0);
+    $("statusNota").innerHTML = motivo || "Clique em <b>📁 Conectar pasta</b> para escolher a pasta (por exemplo, se ela mudou de nome) ou em <b>↻ Atualizar</b> para tentar de novo.";
+    bloqueia(false);
+  }
+
+  // resumo da leitura: quantos arquivos foram lidos agora e quantos vieram de análises anteriores (guardados no navegador)
+  let ultimaLeitura = "";
+  function mostraLeitura(l) {
+    if (!l) return;
+    const partes = [`Lidos do arquivo agora: ${l.lidos || 0}`];
+    if (l.reaproveitados) partes.push(`reaproveitados (já lidos antes): ${l.reaproveitados}`);
+    if (l.guardadoMB != null) partes.push(`${String(l.guardadoMB).replace(".", ",")} MB guardados no navegador`);
+    const texto = partes.join(" · ");
+    ultimaLeitura = texto;
+    $("statusNota").textContent = texto;
+    $("notaLeitura").textContent = "♻️ " + texto + (l.reaproveitados ? " — só os arquivos novos ou alterados foram abertos." : "");
+    $("notaLeitura").hidden = false;
+    $("logExecucao").textContent += "\n" + texto;
+  }
+
+  function mostraErro(resumo, detalhe) {
+    fechaRelatorio();
+    progresso.hidden = false;
+    progresso.classList.add("erro");
+    setStatus("Não foi possível gerar o relatório");
+    $("statusNota").textContent = resumo;
+    if (detalhe) $("logExecucao").textContent += "\n" + detalhe;
+    progresso.querySelector("details").open = true;
+    bloqueia(false);
+  }
+
+  function trataMensagem(msg) {
+    if (msg.tipo === "etapa") setStatus(msg.texto);
+    else if (msg.tipo === "progresso") { setStatus(msg.texto, msg.pct); atualizaEta(msg.pct); }
+    else if (msg.tipo === "log") {
+      const log = $("logExecucao");
+      log.textContent += msg.linha + "\n";
+      log.scrollTop = log.scrollHeight;
+    }
+    else if (msg.tipo === "erro") { paraEta(); if (trocandoMes) falhouMes(msg); else mostraErro(msg.resumo, msg.detalhe); }
+    else if (msg.tipo === "top20") { salvaEta(); mostraLeitura(msg.dados.leitura); decideEtapa2(msg.dados); }
+    else if (msg.tipo === "cacheLimpo") { $("statusNota").textContent = "Arquivos guardados apagados: a próxima análise lê todos os arquivos de novo."; }
+    else if (msg.tipo === "concluido") { salvaEta(); abreRelatorio(msg); }
+    else if (msg.tipo === "acompanhamento" || msg.tipo === "acompanhamentoErro") { if (esperaAcomp) { esperaAcomp(msg); esperaAcomp = null; } }
+    else if (msg.tipo === "gc" || msg.tipo === "gcErro") { if (esperaGC) { esperaGC(msg); esperaGC = null; } }
+    else if (msg.tipo === "gcDados" || msg.tipo === "gcDadosErro") { const f = filaGCDados.shift(); if (f) f(msg); }
+    else if (msg.tipo === "extracao" || msg.tipo === "extracaoErro") { if (esperaExtrair) { esperaExtrair(msg); esperaExtrair = null; } }
+    else if (msg.tipo === "slides" || msg.tipo === "slidesErro") { if (esperaSlides) { esperaSlides(msg); esperaSlides = null; } }
+    else if (msg.tipo === "escalonamento" || msg.tipo === "escalonamentoErro") { if (esperaEscalonamento) { esperaEscalonamento(msg); esperaEscalonamento = null; } }
+  }
+
+  function abreRelatorio({ saidas, refAtual, refAnterior }) {
+    const deMes = trocandoMes !== null;           // análise de outro mês pedida pelo filtro (não é leitura nova da pasta)
+    trocandoMes = null;
+    setStatus("Relatório gerado", 100);
+    progresso.hidden = true;                      // pronto: some a barra e as informações
+    $("fonteStatus").hidden = true;
+    bloqueia(false);
+
+    urlsCriadas.forEach(URL.revokeObjectURL);
+    urlsCriadas = [];
+    const downloads = $("downloads");
+    downloads.innerHTML = "";
+    let htmlRelatorio = null;
+
+    for (const nome of Object.keys(SAIDAS)) {
+      const saida = saidas.find((s) => s.nome === nome);
+      if (!saida) continue;
+      const info = SAIDAS[nome];
+      if (nome === "Relatorio_Comparativo.html") {
+        htmlRelatorio = new TextDecoder("utf-8").decode(saida.conteudo);
+      }
+      continue;                                    // o download do Top 100 agora fica dentro do relatório
+      const url = URL.createObjectURL(new Blob([saida.conteudo], { type: info.tipo }));
+      urlsCriadas.push(url);
+      const a = document.createElement("a");
+      a.className = "btn-top";
+      a.href = url;
+      a.download = nome;
+      a.textContent = info.rotulo;
+      downloads.appendChild(a);
+    }
+
+    if (!htmlRelatorio) {
+      mostraErro("A análise terminou, mas o relatório HTML não foi gerado.");
+      return;
+    }
+
+    if (!deMes) { relPorMes = new Map(); mesUltimo = refAtual || null; mesesTodos = null; }
+    manterView = deMes;                           // troca de mês: continua na mesma aba
+    if (refAtual) relPorMes.set(refAtual, { html: htmlRelatorio, refAnterior });
+    tituloPeriodo(refAtual, refAnterior);
+    btnAtualizar.hidden = !pastaHandle;
+    btnEtapa2.hidden = !pastaHandle;
+    $("btnAbrirRel").hidden = !!pastaHandle;      // com a pasta conectada (computador) o "Abrir relatório" não é preciso
+
+    if (!deMes) {                                 // a cópia na pasta é sempre a do mês mais recente
+      htmlAtual = htmlRelatorio;
+      if (pastaHandle) agendaCopia(3000);
+      // guardado neste navegador: se o navegador descartar a aba para liberar memória, a volta é imediata (restauraRelatorio)
+      idb.set("relatorioSalvo", { html: htmlRelatorio, refAtual, refAnterior, em: Date.now(), pasta: pastaHandle ? pastaHandle.name : "" });
+    }
+    $("btnAcomp").hidden = false;                 // a análise está carregada no Python: dá para gerar o Acompanhamento
+    // o cabeçalho do relatório repete o do site; aqui ele some (no arquivo/PDF continua)
+    $("quadroRelatorio").srcdoc = htmlRelatorio;
+    $("quadroRelatorio").hidden = false;
+    $("vazioWrap").hidden = true;
+    document.body.classList.add("relatorio-aberto");
+  }
+
+  function tituloPeriodo(refAtual, refAnterior) {
+    const periodo = refAtual ? `${nomeMes(refAtual)} vs ${nomeMes(refAnterior)}` : "";
+    $("titulo").textContent = periodo ? `Faturamento — ${periodo}` : "Análise de Faturamento — Água e Esgoto";
+    document.title = periodo ? `Relatório ${periodo}` : "Relatório";
+  }
+
+  // ===== Filtro de mês: a análise inteira (Resumo, Diretas, Análise, DRE, Forecast, Garantia, One page...) do mês escolhido,
+  // com o comparativo contra o mês anterior a ele =====
+  function carregaMes(ref) {
+    const r = relPorMes.get(ref);
+    manterView = true;
+    tituloPeriodo(ref, r.refAnterior);
+    $("quadroRelatorio").srcdoc = r.html;         // o "load" do quadro monta os filtros de novo (mantendo a aba)
+  }
+  function trocaMes(ref) {
+    const doRelatorio = infoFiltros && infoFiltros.mesAtual;
+    if (!ref || ref === doRelatorio) return;
+    if (relPorMes.has(ref)) { carregaMes(ref); return; }
+    if (!worker || rodando || !relPorMes.size) {  // relatório aberto de arquivo (sem a análise carregada): só DRE/Indiretas mudam
+      filtrosEstado.mes = ref; aplicaFiltros();
+      window.avisoSite("Sem a análise carregada (painel restaurado ou relatório aberto de arquivo), só a DRE e as Indiretas mudam de mês. Clique em ↻ Atualizar (ou conecte a pasta) para ver a análise inteira do mês.", true);
+      return;
+    }
+    trocandoMes = ref;
+    $("quadroRelatorio").hidden = true;
+    progresso.hidden = false;
+    progresso.classList.remove("erro");
+    limpaEtapas();
+    $("statusNota").textContent = `Refazendo a análise para ${nomeMes(ref)} (comparada com o mês anterior). Os arquivos não são lidos de novo.`;
+    iniciaEta("f2");
+    setStatus(`Gerando a análise de ${nomeMes(ref)}…`, 52);
+    bloqueia(true);
+    pegaWorker().postMessage({ fase: "mes", ref: ref === mesUltimo ? null : ref });
+  }
+  function falhouMes(msg) {
+    const ref = trocandoMes; trocandoMes = null;
+    bloqueia(false);
+    progresso.hidden = true;
+    $("quadroRelatorio").hidden = false;
+    if (infoFiltros) $("selMesTop").value = infoFiltros.mesAtual;
+    if (msg.detalhe) $("logExecucao").textContent += "\n" + msg.detalhe;
+    window.avisoSite(`Não foi possível gerar a análise de ${nomeMes(ref)}: ${msg.resumo}`, true);
+  }
+
+  function fechaRelatorio() {
+    $("etapaTop20").hidden = true;
+    $("quadroRelatorio").hidden = true;
+    $("barraDados").hidden = true;
+    $("btnPdf").hidden = true; $("menuPdf").hidden = true; $("btnOnePage").hidden = true; $("btnCortadas").hidden = true; $("btnBases").hidden = true; $("menuBases").hidden = true; $("btnPrint").hidden = true; $("menuPrint").hidden = true;
+    $("vazioWrap").hidden = false;
+    document.body.classList.remove("relatorio-aberto", "top20-aberto");
+    document.title = "Análise de Faturamento — Água e Esgoto";
+  }
+
+  // Lê a pasta E as subpastas. O nome enviado leva o caminho ("Leste/Consumo.csv"): arquivos com o mesmo nome em
+  // pastas diferentes não se sobrescrevem. Pastas ocultas (".algo") ficam de fora.
+  const MAX_NIVEIS = 6;
+  async function lerPastaHandle(handle, prefixo = "", nivel = 0) {
+    const lidos = [];
+    for await (const entrada of handle.values()) {
+      if (entrada.name.startsWith(".")) continue;
+      if (entrada.kind === "file" && ehEntrada(entrada.name)) {
+        const arq = await entrada.getFile();
+        // o conteúdo só é lido no worker, e só para arquivos novos/alterados (os já lidos antes vêm do navegador)
+        lidos.push({ nome: prefixo + arq.name, arquivo: arq, handle: entrada, tamanho: arq.size, modificado: arq.lastModified });
+      } else if (entrada.kind === "directory" && nivel < MAX_NIVEIS) {
+        lidos.push(...await lerPastaHandle(entrada, prefixo + entrada.name + "/", nivel + 1));
+      }
+    }
+    return lidos;
+  }
+
+  async function lerListaArquivos(lista) {
+    const lidos = [];
+    for (const arq of lista) {
+      const partes = (arq.webkitRelativePath || arq.name).split("/");
+      const relativo = partes.length > 1 ? partes.slice(1) : partes;          // tira o nome da pasta escolhida
+      if (relativo.length > MAX_NIVEIS + 1 || relativo.some((p) => p.startsWith("."))) continue;
+      if (!ehEntrada(arq.name)) continue;
+      lidos.push({ nome: relativo.join("/"), arquivo: arq, tamanho: arq.size, modificado: arq.lastModified });
+    }
+    return lidos;
+  }
+
+  function iniciaExecucao() {
+    fechaRelatorio();
+    $("fonteStatus").hidden = false;
+    progresso.hidden = false;
+    progresso.classList.remove("erro");
+    $("logExecucao").textContent = "";
+    $("listaArquivos").innerHTML = "";
+    limpaEtapas();
+    iniciaEta("f1");
+    $("statusNota").textContent = worker ? "Lendo os arquivos da pasta…" : "Carregando o Python no navegador. Na primeira vez pode levar cerca de 1 minuto.";
+    setStatus("Lendo a pasta…", 0);
+    bloqueia(true);
+    execucao++;
+    pegaWorker();                                  // já começa a carregar o Python
+  }
+
+  function enviaParaAnalise(arquivos, nomePasta) {
+    if (!arquivos.length) {
+      mostraErro(`Nenhum arquivo CSV, XLSX ou XLS encontrado na pasta "${nomePasta}".`);
+      return;
+    }
+    const lista = $("listaArquivos");
+    arquivos.forEach((a) => {
+      const tag = document.createElement("span");
+      tag.className = "arquivo";
+      tag.textContent = a.nome;
+      lista.appendChild(tag);
+    });
+    $("statusNota").textContent = `${arquivos.length} arquivo(s) encontrado(s) em "${nomePasta}".`;
+    assinaturaArquivos = assinaturaDe(arquivos, nomePasta);
+    // a mesma pasta em outro PC (OneDrive/SharePoint): só os nomes e tamanhos — a data de alteração e o nome local da pasta mudam
+    assinaturaPasta = assinaturaDe(arquivos.map((a) => ({ nome: a.nome, tamanho: a.tamanho })), "");
+    pegaWorker().postMessage({ fase: "preparar", arquivos });
+  }
+
+  // Guarda a pasta conectada no navegador (IndexedDB) para reabri-la sozinho nas próximas visitas
+  const idb = {
+    open() { return new Promise((res, rej) => { const r = indexedDB.open(ESCOPO + ":faturamento", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+    async get(k) { try { const db = await this.open(); return await new Promise((res) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } },
+    async set(k, v) { try { const db = await this.open(); await new Promise((res) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} },
+  };
+  const setFonte = (html) => { $("fonteStatus").innerHTML = html; };
+
+  async function analisaHandle(handle) {
+    iniciaExecucao();
+    const minha = execucao;                       // cancelada (ou substituída) no meio do caminho: o resultado é descartado
+    // a pasta pode ter mudado de nome/lugar (OneDrive): se a leitura não termina, avisa que dá para cancelar e escolher outra
+    avisoLento = setTimeout(() => { if (rodando && minha === execucao) $("statusNota").innerHTML =
+      `A leitura da pasta "${handle.name}" está demorando. Se ela mudou de nome ou de lugar, clique em <b>✕ Cancelar</b> e depois em <b>📁 Conectar pasta</b>.`; }, 40000);
+    try {
+      if ((await handle.queryPermission({ mode: "read" })) !== "granted" &&
+          (await handle.requestPermission({ mode: "read" })) !== "granted") {
+        if (minha === execucao) mostraErro("O acesso à pasta não foi liberado.");
+        return;
+      }
+      const arquivos = await lerPastaHandle(handle);
+      if (minha !== execucao) return;
+      clearTimeout(avisoLento);
+      enviaParaAnalise(arquivos, handle.name);
+    } catch (e) {
+      if (minha !== execucao) return;
+      if (e && (e.name === "NotFoundError" || e.name === "NotReadableError"))
+        mostraErro(`A pasta "${handle.name}" não foi encontrada — ela pode ter mudado de nome ou de lugar. Clique em 📁 Conectar pasta e escolha a pasta de novo.`, String(e));
+      else mostraErro("Não foi possível ler a pasta.", String(e));
+    }
+  }
+
+  // Janela de escolha da pasta. Normalmente abre na última pasta usada (id "faturamento"); depois de um cancelamento ou
+  // de erro ("modo seguro") abre na Área de Trabalho: se a pasta antiga mudou de nome no OneDrive, o Chrome tentava abrir
+  // nela e a janela travava sem aparecer ("File picker already active" nas tentativas seguintes).
+  const PICKER_LS = ESCOPO + ":faturamento_picker_seguro";
+  const pickerSeguro = (sim) => { try { if (sim) localStorage.setItem(PICKER_LS, "1"); else localStorage.removeItem(PICKER_LS); } catch (e) {} };
+  let escolhendo = false, tentativasPasta = 0;
+  // ajuda quando a janela de escolha não aparece (OneDrive travado, pasta renomeada): explica e oferece o modo alternativo
+  // (a escolha de pasta "clássica" do navegador, que usa outro caminho do Windows). Nele o painel abre normalmente, mas sem
+  // a conexão gravável: as edições ficam só neste navegador até conectar a pasta do jeito normal.
+  function ajudaPasta(texto) {
+    if (rodando) return;
+    fechaRelatorio();
+    progresso.hidden = false;
+    progresso.classList.add("erro");
+    setStatus("A janela para escolher a pasta não apareceu", 0);
+    $("statusNota").innerHTML = texto + '<span class="ajuda-pasta"><button type="button" class="btn-cancelar" id="btnPastaAlt">📂 Escolher a pasta pelo modo alternativo</button>'
+      + '<button type="button" class="btn-cancelar" id="btnRecarregar">↻ Recarregar a página</button></span>'
+      + '<small class="ajuda-pasta-nota">No modo alternativo o relatório abre normalmente, mas as alterações (forecast, situação dos grupos, '
+      + 'justificativas, garantia) ficam só neste navegador até a pasta ser conectada do jeito normal.</small>';
+  }
+  const TEXTO_SEM_JANELA = "O Windows não mostrou a janela de escolha da pasta. Isso costuma acontecer quando o OneDrive está travado "
+    + "(por exemplo, depois de uma pasta compartilhada mudar de nome). Veja se o ícone do OneDrive mostra erro ou sincronização parada, "
+    + "procure uma janela \"Selecionar pasta\" escondida na barra de tarefas, ou feche esta aba e abra o site em uma aba nova.";
+  async function escolhePasta() {
+    if (rodando) cancelaExecucao();               // carregando (ex.: pasta antiga que mudou de nome): para e escolhe outra
+    if ("showDirectoryPicker" in window) {
+      if (escolhendo) { ajudaPasta(TEXTO_SEM_JANELA); return; }
+      let seguro = false;
+      try { seguro = localStorage.getItem(PICKER_LS) === "1"; } catch (e) {}
+      escolhendo = true;
+      // a janela do Windows tira o foco da página: sem isso em 4 s, ela não apareceu (vale só para esta tentativa)
+      const tentativa = ++tentativasPasta;
+      let abriu = false;
+      const marca = () => { abriu = true; };
+      window.addEventListener("blur", marca, { once: true });
+      setTimeout(() => {
+        window.removeEventListener("blur", marca);
+        if (escolhendo && !abriu && tentativa === tentativasPasta) { pickerSeguro(true); ajudaPasta(TEXTO_SEM_JANELA); }
+      }, 4000);
+      try {
+        const handle = await window.showDirectoryPicker(seguro ? { mode: "read", startIn: "desktop" } : { id: ESCOPO, mode: "read" });
+        escolhendo = false;
+        pickerSeguro(false);
+        pastaHandle = handle;
+        nuvemInicial();
+        idb.set("pasta", handle);
+        setFonte(`Pasta conectada: <b>${handle.name}</b>`);
+        btnAtualizar.hidden = false;
+        btnEtapa2.hidden = false;
+        btnAtualizar.title = `Reler a pasta "${handle.name}"`;
+        analisaHandle(handle);
+      } catch (e) {
+        escolhendo = false;
+        if (e.name === "AbortError") return;
+        pickerSeguro(true);                         // a próxima tentativa abre na Área de Trabalho
+        if (/already active/i.test(String(e.message))) {
+          $("logExecucao").textContent += "\n" + String(e);
+          ajudaPasta("O navegador ainda considera aberta uma janela anterior de escolha de pasta. " + TEXTO_SEM_JANELA);
+        } else mostraErro("Não foi possível abrir a pasta.", String(e));
+      }
+    } else {
+      inputPasta.value = "";
+      inputPasta.click();
+    }
+  }
+
+  function atualiza() {
+    if (!rodando && pastaHandle) analisaHandle(pastaHandle);
+  }
+
+
+  // ===== Etapa de conferência do Top 20 =====
+  let linhasTop20 = [];
+  const fmtNum = (v, dec) => v.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+  function lerNumero(texto) {
+    let t = String(texto).trim().replace(/\s/g, "").replace(/^R\$/i, "");
+    if (t === "") return NaN;
+    if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+    return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
+  }
+
+  let gruposTop20 = [];
+  function mostraTop20({ refAtual, refAnterior, linhas, colunaSituacao, grupos, tarifa }) {
+    linhasTop20 = linhas;
+    tarifaTop20 = tarifa || null;
+    if ($("chkMinTodos")) $("chkMinTodos").checked = false;
+    gruposTop20 = grupos || [];
+    const mesAnt = refAnterior ? nomeMes(refAnterior) : "mês anterior";
+    $("thConsumoAnt").textContent = `Consumo ${mesAnt}`;
+    $("thValorAnt").textContent = `Valor ${mesAnt}`;
+    document.querySelectorAll(".tabela-grupos .th-delta").forEach((th) => { th.title = `Faturamento do mês contra ${mesAnt}`; });
+    const curto = (r) => { const [m, a] = String(r).split("/");            // "10/2026" → "Out/26"
+      return ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"][+m - 1] + "/" + String(a).slice(-2); };
+    document.querySelectorAll(".tabela-grupos .mes-at").forEach((th) => { if (refAtual) th.textContent = curto(refAtual); });
+    document.querySelectorAll(".tabela-grupos .mes-ant").forEach((th) => { if (refAnterior) th.textContent = curto(refAnterior); });
+    progresso.hidden = true;
+    $("top20TituloTexto").textContent = colunaSituacao
+      ? `Clientes em análise — ${nomeMes(refAtual)} (${linhas.length})`
+      : `Top 20 clientes com maior consumo — ${nomeMes(refAtual)}`;
+    $("avisoTop20").hidden = !!colunaSituacao;
+    $("textoFiltro").textContent = colunaSituacao ? "Aparecem todos os clientes com Situação Conta = EM ANALISE. " : "";
+    $("buscaTop20").value = "";
+    const sups = Array.from(new Set(linhas.map((l) => l.sup || "SEM SUP"))).sort((a, b) => (a === "SEM SUP") - (b === "SEM SUP") || a.localeCompare(b));
+    $("supTop20").innerHTML = `<option value="">Todas (${linhas.length})</option>` +
+      sups.map((s) => `<option value="${escapa(s)}">${escapa(s)} (${linhas.filter((l) => (l.sup || "SEM SUP") === s).length})</option>`).join("");
+    const corpo = $("corpoTop20");
+    corpo.innerHTML = "";
+    linhas.forEach((l, i) => {
+      const tr = document.createElement("tr");
+      const cel = (txt, cls) => { const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; return td; };
+      const celCliente = cel(l.cliente, "cli");
+      celCliente.title = l.cliente;                            // nome inteiro ao passar o mouse (a célula corta nomes longos)
+      tr.append(cel(i + 1), cel(l.ligacao), cel(l.grupo), cel(l.sup || "—"), celCliente, cel(l.categoria), cel(l.situacao || "—"),
+        cel(l.economias == null ? "—" : fmtNum(Math.abs(l.economias) < 0.5 ? 0 : l.economias, 0), "num"));
+      // mínimo da ligação pela estrutura tarifária + caixa para jogar o consumo para o mínimo
+      const tdMin = document.createElement("td"); tdMin.className = "num minimo";
+      const minimo = minimoLinha(l);
+      if (minimo != null) {
+        const chk = document.createElement("input");
+        chk.type = "checkbox"; chk.className = "chk-min"; chk.dataset.indice = i;
+        chk.setAttribute("aria-label", `Jogar a ligação ${l.ligacao} para o mínimo (${fmtNum(minimo, 0)} m³)`);
+        tdMin.append(document.createTextNode(fmtNum(minimo, 0) + " "), chk);
+      } else tdMin.textContent = "—";
+      tr.appendChild(tdMin);
+      const ant = { consumo: l.consumo_ant == null ? "—" : fmtNum(l.consumo_ant, 0), valor: l.valor_ant == null ? "—" : fmtNum(l.valor_ant, 2) };
+      [["consumo", 0], ["valor", 2]].forEach(([campo, dec]) => {
+        tr.appendChild(cel(ant[campo], "num ant"));                 // mês anterior, ao lado do campo editável
+        const td = document.createElement("td");
+        td.className = "num";
+        const inp = document.createElement("input");
+        inp.type = "text"; inp.inputMode = "decimal";
+        inp.value = fmtNum(l[campo], dec);
+        inp.dataset.indice = i; inp.dataset.campo = campo; inp.dataset.dec = dec;
+        inp.setAttribute("aria-label", `${campo === "consumo" ? "Consumo Faturado" : "Valor total"} da ligação ${l.ligacao}`);
+        inp.addEventListener("input", atualizaContador);
+        inp.addEventListener("blur", () => {
+          const n = lerNumero(inp.value);
+          if (!Number.isNaN(n)) inp.value = fmtNum(n, dec);
+          atualizaContador();
+        });
+        const orig = document.createElement("span");
+        orig.className = "orig"; orig.textContent = "original: " + fmtNum(l[campo], dec);
+        inp.title = orig.textContent;
+        td.append(inp, orig);
+        tr.appendChild(td);
+      });
+      const tdRest = document.createElement("td"); tdRest.className = "rest";
+      const btnRest = document.createElement("button");
+      btnRest.type = "button"; btnRest.className = "btn-rest-linha"; btnRest.dataset.indice = i; btnRest.textContent = "↺"; btnRest.disabled = true;
+      btnRest.title = `Restaurar os valores originais da ligação ${l.ligacao}`; btnRest.setAttribute("aria-label", btnRest.title);
+      tdRest.appendChild(btnRest); tr.appendChild(tdRest);
+      tr.dataset.indice = i;
+      corpo.appendChild(tr);
+    });
+    ordenaTabela("valor", true);
+    atualizaContador();
+    $("etapaTop20").hidden = false;
+    document.body.classList.add("top20-aberto");
+    $("etapaTop20").scrollTop = 0;
+  }
+
+  // ===== Ajustes da etapa 2 guardados (pasta do SharePoint; sem pasta, só neste navegador) =====
+  // A etapa 2 só abre quando algum arquivo foi lido agora (novo ou alterado desde a última análise neste navegador), quando
+  // os arquivos da pasta ainda não passaram por uma etapa 2 concluída neste navegador, ou pelo botão "Etapa 2". Sem arquivo novo, a análise segue sozinha com os ajustes salvos — os mesmos para todos.
+  const LS_AJUSTES = ESCOPO + ":faturamento_ajustes_etapa2";
+  let forcarEtapa2 = false, refTop20 = "";
+  // Arquivos que já passaram por uma etapa 2 concluída ("Aplicar alterações" ou "Pular, usar valores originais") neste navegador. Os arquivos ficam
+  // guardados como "já lidos" assim que a etapa 2 abre; sem esta marca, recarregar a página no meio da conferência (ou
+  // com uma versão nova do painel) pulava a etapa 2 de arquivos que ninguém tinha conferido.
+  const LS_CONFERIDOS = ESCOPO + ":faturamento_etapa2_conferida";
+  let assinaturaArquivos = "", assinaturaPasta = "";
+  function assinaturaDe(arquivos, pasta) {
+    const txt = pasta + "\n" + arquivos.map((a) => `${a.nome}|${a.tamanho}|${a.modificado || 0}`).sort().join("\n");
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < txt.length; i++) { h1 = Math.imul(h1 ^ txt.charCodeAt(i), 16777619); h2 = Math.imul(h2 + txt.charCodeAt(i), 2246822519); }
+    return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16) + txt.length.toString(16);
+  }
+  const conferidos = () => { try { return localStorage.getItem(LS_CONFERIDOS) || ""; } catch (e) { return ""; } };
+  // marca também no ajustes_relatorio.json (etapa2[mês].conferida): outro PC com a mesma pasta não abre a etapa 2 de novo
+  function marcaConferidos(gravarNaPasta = true) {
+    try { if (assinaturaArquivos) localStorage.setItem(LS_CONFERIDOS, assinaturaArquivos); } catch (e) {}
+    const comp = window.arquivoCompartilhado, ref = refTop20;
+    if (!gravarNaPasta || !assinaturaPasta || !ref || !comp.disponivel()) return Promise.resolve({ ok: false });
+    return comp.atualizar((d) => {
+      d.etapa2 = d.etapa2 || {};
+      d.etapa2[ref] = Object.assign({ ajustes: [] }, d.etapa2[ref] || {}, { conferida: assinaturaPasta, conferida_em: new Date().toISOString() });
+    });
+  }
+  async function ajustesSalvos(ref) {
+    const comp = window.arquivoCompartilhado;
+    if (comp.disponivel()) {
+      const d = await comp.ler();
+      if (d) {
+        const e = (d.etapa2 || {})[ref] || {};
+        return { ajustes: e.ajustes || [], fonte: "pasta", atualizado: e.atualizado, conferida: e.conferida || "" };
+      }
+      window.avisoSite("Não deu para ler o ajustes_relatorio.json da pasta: usando os ajustes da etapa 2 deste navegador. Clique na nuvem para dar a permissão.", true);
+    }
+    try { return { ajustes: (JSON.parse(localStorage.getItem(LS_AJUSTES) || "{}")[ref] || []), fonte: "navegador" }; }
+    catch (e) { return { ajustes: [], fonte: "navegador" }; }
+  }
+  async function guardaAjustes(ref, ajustes) {
+    try { const t = JSON.parse(localStorage.getItem(LS_AJUSTES) || "{}"); t[ref] = ajustes; localStorage.setItem(LS_AJUSTES, JSON.stringify(t)); } catch (e) {}
+    const comp = window.arquivoCompartilhado;
+    const r = comp.disponivel()
+      ? await comp.atualizar((d) => {
+          d.etapa2 = d.etapa2 || {};
+          d.etapa2[ref] = { ajustes, atualizado: new Date().toISOString(),
+                            ...(assinaturaPasta ? { conferida: assinaturaPasta, conferida_em: new Date().toISOString() } : {}) };
+        })
+      : { ok: false, motivo: "sem pasta conectada: salvos só neste navegador" };
+    etapa2Pendente = r.ok ? null : { ref, ajustes };
+    window.estadoNuvem(r.ok, r.ok ? "Ajustes da etapa 2 salvos na pasta" : `Ajustes da etapa 2 não salvos na pasta (${r.motivo})`);
+    window.avisoSite(r.ok ? "Ajustes da etapa 2 salvos na pasta do SharePoint — valem para todos" : `Ajustes da etapa 2 salvos só neste navegador (${r.motivo})`, !r.ok);
+    return r;
+  }
+  const quando = (iso) => { try { return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; } };
+
+  async function decideEtapa2(dados) {
+    refTop20 = dados.refAtual || "";
+    const salvos = await ajustesSalvos(refTop20);
+    const presentes = new Set(dados.linhas.map((l) => String(l.ligacao)));
+    const validos = salvos.ajustes.filter((a) => presentes.has(String(a.ligacao)));
+    // já conferida com estes arquivos: neste navegador, ou em outro PC com a mesma pasta (marca no ajustes_relatorio.json)
+    const naPasta = salvos.fonte === "pasta" && !!assinaturaPasta && salvos.conferida === assinaturaPasta;
+    const novos = !naPasta && (!dados.leitura || (dados.leitura.lidos || 0) > 0 || !assinaturaArquivos || assinaturaArquivos !== conferidos());
+    if (!novos && !forcarEtapa2) {
+      if (naPasta) marcaConferidos(false);
+      continuaAnalise(validos, `${naPasta ? "Etapa 2 já conferida com estes arquivos (marca na pasta)" : "Nenhum arquivo novo ou alterado"}: etapa 2 pulada`
+        + `${validos.length ? `, com ${validos.length} ajuste(s) salvos (${salvos.fonte})` : ""}. Para conferir os clientes, use "✎ Etapa 2".`);
+      return;
+    }
+    forcarEtapa2 = false;
+    mostraTop20(dados);
+    let aplicados = 0;
+    validos.forEach((a) => {
+      const i = linhasTop20.findIndex((l) => String(l.ligacao) === String(a.ligacao));
+      if (i < 0) return;
+      ["consumo", "valor"].forEach((campo) => {
+        if (a[campo] == null) return;
+        const inp = document.querySelector(`#corpoTop20 input[data-indice="${i}"][data-campo="${campo}"]`);
+        if (inp) { inp.value = fmtNum(a[campo], +inp.dataset.dec); aplicados++; }
+      });
+    });
+    atualizaContador();
+    const nota = $("notaAjustes");
+    nota.hidden = !validos.length;
+    nota.textContent = validos.length ? `${validos.length} cliente(s) já vieram com os ajustes salvos ${salvos.fonte === "pasta" ? "na pasta do SharePoint" : "neste navegador"}`
+      + (salvos.atualizado ? ` (atualizados em ${quando(salvos.atualizado)})` : "") + ". Confira e aplique." : "";
+  }
+
+  // ===== Estrutura tarifária na conferência: mínimo da ligação e valor recalculado quando o consumo muda =====
+  let tarifaTop20 = null;
+  const ecoLinha = (l) => ({ res: l.eco_res || 0, com: l.eco_com || 0, ind: l.eco_ind || 0, pub: l.eco_pub || 0 });
+  const temEco = (l) => (l.eco_res || 0) + (l.eco_com || 0) + (l.eco_ind || 0) + (l.eco_pub || 0) > 0;
+  function minimoLinha(l) {
+    if (!tarifaTop20 || !window.Tarifa || !temEco(l)) return null;
+    const m = Tarifa.minimo(tarifaTop20, l.categoria, ecoLinha(l));
+    return m > 0 ? m : null;
+  }
+  function valorPelaTarifa(l, consumo) {
+    if (!tarifaTop20 || !window.Tarifa || !temEco(l)) return null;
+    return Tarifa.valorNoPeriodo(tarifaTop20, consumo, l.categoria, ecoLinha(l), !!l.esgoto, l.grupo);
+  }
+  function recalculaValor(i, consumo) {         // consumo digitado/mínimo → valor pela estrutura tarifária
+    const l = linhasTop20[i], v = valorPelaTarifa(l, consumo);
+    if (v == null) return;
+    const inpV = document.querySelector(`#corpoTop20 input[data-indice="${i}"][data-campo="valor"]`);
+    if (inpV) { inpV.value = fmtNum(v, 2); inpV.title = `calculado pela estrutura tarifária (${fmtNum(consumo, 0)} m³) — original: ${fmtNum(l.valor, 2)}`; }
+  }
+  document.addEventListener("change", (e) => {
+    const chk = e.target.closest && e.target.closest("#corpoTop20 .chk-min");
+    if (chk) {
+      const i = +chk.dataset.indice, l = linhasTop20[i];
+      const inpC = document.querySelector(`#corpoTop20 input[data-indice="${i}"][data-campo="consumo"]`);
+      const inpV = document.querySelector(`#corpoTop20 input[data-indice="${i}"][data-campo="valor"]`);
+      if (chk.checked) { const m = minimoLinha(l); inpC.value = fmtNum(m, 0); recalculaValor(i, m); }
+      else { inpC.value = fmtNum(l.consumo, 0); inpV.value = fmtNum(l.valor, 2); inpV.title = "original: " + fmtNum(l.valor, 2); }
+      atualizaContador(); return;
+    }
+    if (e.target.id === "chkMinTodos") {
+      document.querySelectorAll("#corpoTop20 tr:not([hidden]) .chk-min").forEach((c) => {
+        if (c.checked !== e.target.checked) { c.checked = e.target.checked; c.dispatchEvent(new Event("change", { bubbles: true })); }
+      });
+    }
+  });
+  document.addEventListener("input", (e) => {    // consumo digitado à mão: o valor acompanha pela tarifa
+    const inp = e.target.closest && e.target.closest('#corpoTop20 input[data-campo="consumo"]');
+    if (!inp) return;
+    const n = lerNumero(inp.value);
+    if (!Number.isNaN(n) && n >= 0) recalculaValor(+inp.dataset.indice, n);
+    const chk = inp.closest("tr").querySelector(".chk-min");
+    if (chk && chk.checked && Math.abs(n - minimoLinha(linhasTop20[+inp.dataset.indice])) > 1e-9) chk.checked = false;
+  });
+
+  // Lê a tabela; devolve { ajustes, invalido }
+  // alterado = diferente do original COMO ELE APARECE no campo (54,7 m³ aparece 55: deixar 55 não é alteração)
+  const alterou = (n, original, dec) => Math.abs(n - Number(original.toFixed(dec))) > (dec ? 0.004 : 1e-9);
+
+  function leAjustes() {
+    const mapa = new Map();
+    let invalido = false;
+    document.querySelectorAll("#corpoTop20 input[data-campo]").forEach((inp) => {
+      const l = linhasTop20[+inp.dataset.indice], campo = inp.dataset.campo;
+      const n = lerNumero(inp.value);
+      inp.classList.remove("alterado", "invalido");
+      if (Number.isNaN(n) || n < 0) { inp.classList.add("invalido"); invalido = true; return; }
+      if (alterou(n, l[campo], +inp.dataset.dec)) {
+        inp.classList.add("alterado");
+        const aj = mapa.get(l.ligacao) || { ligacao: l.ligacao, consumo: null, valor: null };
+        aj[campo] = n;
+        mapa.set(l.ligacao, aj);
+      }
+    });
+    document.querySelectorAll("#corpoTop20 .btn-rest-linha").forEach((b) => {
+      const tr = b.closest("tr");
+      b.disabled = !tr.querySelector("input.alterado, input.invalido") && !(tr.querySelector(".chk-min") || {}).checked;
+    });
+    return { ajustes: Array.from(mapa.values()), invalido };
+  }
+
+
+  // Ordena as linhas (padrão: Valor total, maior para menor). Clicar de novo no mesmo título inverte.
+  let ordemAtual = { campo: "valor", desc: true };
+  function ordenaTabela(campo, forcaDesc) {
+    const desc = forcaDesc ? true : (ordemAtual.campo === campo ? !ordemAtual.desc : true);
+    ordemAtual = { campo, desc };
+    const corpo = $("corpoTop20");
+    const valorLinha = (tr) => {
+      const inp = tr.querySelector(`input[data-campo="${campo}"]`);
+      const n = lerNumero(inp.value);
+      return Number.isNaN(n) ? linhasTop20[+tr.dataset.indice][campo] : n;
+    };
+    const trs = Array.from(corpo.children).sort((a, b) =>
+      (desc ? valorLinha(b) - valorLinha(a) : valorLinha(a) - valorLinha(b)) || (+a.dataset.indice - +b.dataset.indice));
+    trs.forEach((tr, pos) => { tr.firstChild.textContent = pos + 1; corpo.appendChild(tr); });
+    document.querySelectorAll(".tabela-top20 th.ordenavel").forEach((th) => {
+      th.querySelector(".seta").textContent = th.dataset.ordem === campo ? (desc ? "▼" : "▲") : "";
+    });
+  }
+  document.querySelectorAll(".tabela-top20 th.ordenavel").forEach((th) => {
+    th.addEventListener("click", () => ordenaTabela(th.dataset.ordem));
+    th.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ordenaTabela(th.dataset.ordem); } });
+  });
+
+  // filtros da conferência: texto (ligação, cliente, grupo) e superintendência — valem juntos
+  function filtraTop20() {
+    const termo = $("buscaTop20").value.trim().toLowerCase(), sup = $("supTop20").value;
+    document.querySelectorAll("#corpoTop20 tr").forEach((tr) => {
+      const l = linhasTop20[+tr.dataset.indice];
+      tr.hidden = (!!termo && !(`${l.ligacao} ${l.cliente} ${l.grupo}`.toLowerCase().includes(termo)))
+        || (!!sup && (l.sup || "SEM SUP") !== sup);
+    });
+  }
+  $("buscaTop20").addEventListener("input", filtraTop20);
+  $("supTop20").addEventListener("change", () => { filtraTop20(); atualizaGrupos(); });
+
+  // Quadro ao lado: totais de cada grupo de leitura + a diferença das alterações feitas na tabela (respeita a SUP escolhida)
+  // Quadros ao lado: (1) totais de cada grupo de leitura + a diferença das alterações feitas na tabela;
+  // (2) só os clientes em análise (as linhas da tabela), por grupo. Os dois seguem a SUP escolhida.
+  function atualizaGrupos() {
+    const sup = $("supTop20").value;
+    const delta = new Map(), analise = new Map();                  // grupo -> [Δ consumo, Δ valor] / somas dos clientes
+    document.querySelectorAll("#corpoTop20 tr").forEach((tr) => {
+      const l = linhasTop20[+tr.dataset.indice];
+      const a = analise.get(l.grupo) || { grupo: l.grupo, n: 0, consumo: 0, consumo_ant: 0, valor: 0, valor_ant: 0, alterado: false, oc: 0, ov: 0 };
+      a.n++; a.consumo_ant += l.consumo_ant || 0; a.valor_ant += l.valor_ant || 0; a.oc += l.consumo; a.ov += l.valor;
+      a.sup = l.sup || "SEM SUP";
+      tr.querySelectorAll("input").forEach((inp) => {
+        const campo = inp.dataset.campo, n = lerNumero(inp.value);
+        const ok = !Number.isNaN(n) && n >= 0, mudou = ok && alterou(n, l[campo], +inp.dataset.dec);
+        a[campo] += mudou ? n : l[campo];
+        if (mudou) {
+          a.alterado = true;
+          const d = delta.get(l.grupo) || [0, 0];
+          d[campo === "consumo" ? 0 : 1] += n - l[campo];
+          delta.set(l.grupo, d);
+        }
+      });
+      analise.set(l.grupo, a);
+    });
+    const todos = gruposTop20.filter((g) => !sup || (g.sup || "SEM SUP") === sup).map((g) => {
+      const d = delta.get(g.grupo) || [0, 0];
+      return { grupo: g.grupo, consumo: g.consumo + d[0], consumo_ant: g.consumo_ant, valor: g.valor + d[1], valor_ant: g.valor_ant,
+               alterado: Math.abs(d[0]) > 1e-9 || Math.abs(d[1]) > 0.004, oc: g.consumo, ov: g.valor };
+    });
+    desenhaQuadroGrupos($("corpoGrupos"), $("totalGrupos"), todos, false);
+    const ordem = new Map(gruposTop20.map((g, i) => [g.grupo, i]));
+    const soAnalise = Array.from(analise.values()).filter((a) => !sup || a.sup === sup)
+      .sort((x, y) => (ordem.has(x.grupo) ? ordem.get(x.grupo) : 1e9) - (ordem.has(y.grupo) ? ordem.get(y.grupo) : 1e9) || String(x.grupo).localeCompare(y.grupo));
+    desenhaQuadroGrupos($("corpoGruposAnalise"), $("totalGruposAnalise"), soAnalise, true);
+    $("notaGrupos").hidden = false;
+  }
+
+  function desenhaQuadroGrupos(corpo, rodape, linhas, comClientes) {
+    const pct = (a, b) => (b ? (a / b - 1) * 100 : null);
+    const celula = (t, c) => { const td = document.createElement("td"); td.textContent = t; if (c) td.className = c; return td; };
+    const celDelta = (p) => celula(p == null ? "—" : (p > 0 ? "+" : "") + fmtNum(p, 1) + "%", "num" + (p != null && p < 0 ? " neg" : ""));
+    const tot = { n: 0, consumo: 0, valor: 0, consumo_ant: 0, valor_ant: 0 };
+    corpo.innerHTML = "";
+    linhas.forEach((g) => {
+      ["n", "consumo", "valor", "consumo_ant", "valor_ant"].forEach((k) => { tot[k] += g[k] || 0; });
+      const tr = document.createElement("tr");
+      if (g.alterado) { tr.className = "alterado"; tr.title = `Original: ${fmtNum(g.oc, 0)} m³ · R$ ${fmtNum(g.ov, 2)}`; }
+      tr.appendChild(celula(g.grupo, ""));
+      if (comClientes) tr.appendChild(celula(fmtNum(g.n, 0), "num"));
+      [[fmtNum(g.consumo, 0), "num"], [fmtNum(g.consumo_ant, 0), "num ant"], [fmtNum(g.valor, 2), "num"], [fmtNum(g.valor_ant, 2), "num ant"]]
+        .forEach(([t, c]) => tr.appendChild(celula(t, c)));
+      tr.appendChild(celDelta(pct(g.valor, g.valor_ant)));
+      corpo.appendChild(tr);
+    });
+    rodape.innerHTML = "";
+    const tr = document.createElement("tr");
+    tr.appendChild(celula("Total", ""));
+    if (comClientes) tr.appendChild(celula(fmtNum(tot.n, 0), "num"));
+    [fmtNum(tot.consumo, 0), fmtNum(tot.consumo_ant, 0), fmtNum(tot.valor, 2), fmtNum(tot.valor_ant, 2)].forEach((t) => tr.appendChild(celula(t, "num")));
+    tr.appendChild(celDelta(pct(tot.valor, tot.valor_ant)));
+    rodape.appendChild(tr);
+  }
+
+  function atualizaContador() {
+    atualizaGrupos();
+    const { ajustes, invalido } = leAjustes();
+    $("contadorTop20").innerHTML = invalido
+      ? "Há valores inválidos (use apenas números)."
+      : ajustes.length ? `<b>${ajustes.length}</b> cliente(s) alterado(s)` : "Nenhuma alteração";
+    $("btnAplicar").disabled = invalido;
+  }
+
+  function continuaAnalise(ajustes, aviso) {
+    $("etapaTop20").hidden = true;
+    progresso.hidden = false;
+    progresso.classList.remove("erro");
+    $("statusNota").textContent = (aviso ? aviso + " " : "")
+      + (ajustes.length ? `Usando ${ajustes.length} cliente(s) com valores alterados.` : "Usando os valores originais.")
+      + (ultimaLeitura ? " " + ultimaLeitura + "." : "");
+    limpaEtapas();
+    iniciaEta("f2");
+    setStatus("Processando…", 52);
+    bloqueia(true);
+    trocandoMes = null;
+    pegaWorker().postMessage({ fase: "continuar", ajustes });
+  }
+
+  $("btnAplicar").addEventListener("click", async () => {
+    const { ajustes, invalido } = leAjustes();
+    if (invalido) return;
+    const r = await guardaAjustes(refTop20, ajustes);          // salvos para todos antes de seguir (o clique dá a permissão de gravar)
+    marcaConferidos(false);                                    // a marca da pasta já foi junto com os ajustes
+    continuaAnalise(ajustes, r.ok ? "Ajustes salvos na pasta do SharePoint." : `Ajustes salvos só neste navegador (${r.motivo}).`);
+  });
+  $("btnPular").addEventListener("click", async () => {
+    const r = await marcaConferidos();                         // o clique dá a permissão de gravar a marca na pasta
+    continuaAnalise([], r.ok ? "Etapa 2 marcada como conferida na pasta." : "");
+  });
+  // ↺ de cada linha: volta só aquela ligação aos valores originais (consumo, valor e a caixa do mínimo)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest("#corpoTop20 .btn-rest-linha");
+    if (!btn) return;
+    const tr = btn.closest("tr"), l = linhasTop20[+btn.dataset.indice];
+    tr.querySelectorAll("input[data-campo]").forEach((inp) => { inp.value = fmtNum(l[inp.dataset.campo], +inp.dataset.dec); inp.title = "original: " + fmtNum(l[inp.dataset.campo], +inp.dataset.dec); });
+    const chk = tr.querySelector(".chk-min"); if (chk) chk.checked = false;
+    atualizaContador();
+  });
+  $("btnRestaurar").addEventListener("click", () => {
+    document.querySelectorAll("#corpoTop20 input[data-campo]").forEach((inp) => {
+      const l = linhasTop20[+inp.dataset.indice];
+      inp.value = fmtNum(l[inp.dataset.campo], +inp.dataset.dec);
+    });
+    document.querySelectorAll("#corpoTop20 .chk-min, #chkMinTodos").forEach((c) => { c.checked = false; });
+    atualizaContador();
+  });
+
+
+  // ===== Navegação e filtros (listas suspensas, presentes em todas as abas) =====
+  const filtrosEstado = { view: "resumo", sup: "TODAS", mes: null, ref: "" };
+  let infoFiltros = null;
+  const quadro = () => $("quadroRelatorio");
+  const janela = () => quadro().contentWindow;
+  const escapa = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const TITULOS_VAZIO = {
+    garantia: ["Garantia", "Top 1000 por média do faturado, análise de garantia matrícula a matrícula e resumo de ganhos"],
+    fechamento: ["Fechamento", "Fechamento do mês pelos números do BI (print colado), DRE e indiretas contra o orçado escolhido"],
+    plano: ["Plano de ação", "Plano de ação colado da planilha, salvo na pasta para todos e incluído no PDF executivo"],
+    onepage: ["One page", "Acompanhamento do faturamento numa folha vertical (lê bem no celular), baixado em PDF de uma página"],
+    dre: ["DRE: orçado × realizado", "Realizado do mês contra o orçado RF e o orçado SUP, por superintendência"],
+    drehist: ["DRE histórico", "Realizado da DRE mês a mês ou por ano, por cidade, no período escolhido"],
+    indiretas: ["Indiretas", "Orçado × realizado por classe, evolução mensal e ticket médio do serviço avulso"],
+    resumo: ["Resumo", "KPIs, gráfico de faturamento por grupo e destaques do mês"],
+    tabelas: ["Diretas", "Tabelas de água e esgoto por grupo, orçado por ciclo, consumo mínimo e Top 100"],
+    dados: ["Dados", "Bases carregadas, avisos e explicação de como cada cálculo é feito (inclusive o forecast)"],
+    base: ["Base", "Analítico só das matrículas coladas (ou de todas), nos meses marcados, em Excel"],
+    forecast: ["Forecast", "Previsão de fechamento do mês, editável: ao mudar um valor, os totais e comparações se refazem"],
+  };
+  // quais filtros valem em cada aba (os demais ficam esmaecidos)
+  const APLICA = { dre: ["Sup", "Ref", "Mes"], drehist: ["Sup"], indiretas: ["Sup", "Mes"], resumo: ["Sup", "Grupo", "Mes"], tabelas: ["Sup", "Grupo", "Mes"], analise: ["Sup", "Grupo", "Mes"], dados: ["Mes"], base: [], forecast: ["Sup", "Ref", "Mes"], garantia: ["Sup", "Grupo", "Mes"], fechamento: ["Sup"], plano: ["Sup", "Grupo", "Mes"], onepage: ["Sup", "Ref", "Mes", "Grupo"] };
+
+  function aplicaFiltros() {
+    document.querySelectorAll("#nav .tab").forEach((t) => t.classList.toggle("active", t.dataset.view === filtrosEstado.view));
+    $("barraDados").hidden = filtrosEstado.view !== "dados" || quadro().hidden;   // botões de arquivos: só na aba Dados
+    // aba Base: é do site (não do relatório): mostra o quadro do analítico por matrículas no lugar do relatório
+    const naBase = filtrosEstado.view === "base", extOculto = $("cardExtrair").hidden;
+    $("cardExtrair").hidden = !naBase || quadro().hidden;
+    document.body.classList.toggle("view-base", naBase && !quadro().hidden);
+    if (extOculto && !$("cardExtrair").hidden) setTimeout(() => { try { extPrepara(); } catch (e) { /* ainda carregando */ } }, 0);
+    ["Sup", "Ref", "Mes", "Grupo"].forEach((f) => {
+      const ok = APLICA[filtrosEstado.view].includes(f);
+      $("fg" + f).classList.toggle("inativo", !ok);
+      $("fg" + f).title = ok ? "" : "Este filtro não se aplica a esta aba";
+    });
+    const w = quadro().hidden ? null : janela();
+    if (naBase && w) return;                                                         // o relatório fica escondido
+    if (!w || !w.mostrarView) {
+      $("vazioTitulo").textContent = TITULOS_VAZIO[filtrosEstado.view][0];
+      $("vazioDica").textContent = TITULOS_VAZIO[filtrosEstado.view][1];
+      return;
+    }
+    w.mostrarView(filtrosEstado.view);
+    w.definirFiltros({ sup: filtrosEstado.sup, mes: filtrosEstado.mes, ref: filtrosEstado.ref });
+  }
+
+  function montaFiltros() {
+    const doc = quadro().contentDocument;
+    const el = doc && doc.getElementById("info-filtros");
+    try { infoFiltros = el ? JSON.parse(el.textContent) : null; } catch (e) { infoFiltros = null; }
+    // esconde, dentro do relatório, os controles que ficam no cabeçalho do site
+    const estilo = doc.createElement("style");
+    estilo.textContent = ".header-exec, .toolbar { display: none !important; } #view-resumo, #view-tabelas, #view-analise, #view-dre, #view-drehist, #view-indiretas, #view-garantia, #view-plano, #view-fechamento, #view-onepage, #view-dados { padding-top: 16px; }";
+    doc.head.appendChild(estilo);
+    filtrosEstado.sup = "TODAS"; filtrosEstado.ref = infoFiltros.refPadrao || "";
+    filtrosEstado.mes = infoFiltros ? infoFiltros.mesAtual : null;
+    // a lista de meses é a do relatório do mês mais recente (o de um mês passado só vai até ele)
+    if (infoFiltros && (!mesesTodos || !mesUltimo || infoFiltros.mesAtual === mesUltimo)) mesesTodos = infoFiltros.meses;
+    const ultimo = mesUltimo || (infoFiltros && infoFiltros.mesAtual);
+    const opcoes = (sel, itens, atual) => { sel.innerHTML = itens.map(([v, t]) => `<option value="${escapa(v)}" ${v === atual ? "selected" : ""}>${escapa(t)}</option>`).join(""); sel.disabled = false; };
+    opcoes($("selSupTop"), infoFiltros.sups.map((s) => [s, s === "TODAS" ? "Todas" : s]), "TODAS");
+    const fontes = infoFiltros.fontes || [];
+    const [r1, r2] = (infoFiltros.refPadrao || "").split("|");
+    const itensRef = [["", "—"]].concat(fontes.map((f) => [f, f]));
+    opcoes($("selRef1Top"), fontes.length ? itensRef : [["", "Sem orçado"]], r1 || "");
+    opcoes($("selRef2Top"), fontes.length ? itensRef : [["", "—"]], r2 || "");
+    opcoes($("selMesTop"), (mesesTodos || infoFiltros.meses).map((m) => [m.ref, m.label]), filtrosEstado.mes);
+    const grupos = Array.from(doc.querySelectorAll(".chk-grupo"));
+    $("listaGrupos").innerHTML = `<label><input type="checkbox" id="chkTodosGrupos" checked> <b>Selecionar todos</b></label><hr>` +
+      grupos.map((g) => `<label><input type="checkbox" class="chk-grupo-top" value="${escapa(g.value)}" checked> ${escapa(g.value)}</label>`).join("");
+    $("btnGrupo").textContent = "Todos ▾"; $("btnGrupo").disabled = false;
+    $("btnPdf").hidden = false; $("btnOnePage").hidden = false; $("btnCortadas").hidden = false; $("btnBases").hidden = false; $("btnPrint").hidden = false;
+    if (!manterView) filtrosEstado.view = "resumo";   // troca de mês: continua na mesma aba
+    manterView = false;
+    // filtros de cada pessoa (neste navegador): a última escolha volta ao abrir; sem escolha salva, SUP Interior,
+    // Comparar padrão, mês vigente e grupos Liberados/Em Análise. Mês e grupos só voltam se o mês vigente for o mesmo.
+    const salvo = lerFiltrosSalvos(), tem = (sel, v) => !!v && Array.from($(sel).options).some((o) => o.value === v);
+    const supIni = tem("selSupTop", salvo.sup) ? salvo.sup : (tem("selSupTop", "INTERIOR") ? "INTERIOR" : "TODAS");
+    filtrosEstado.sup = supIni; $("selSupTop").value = supIni;
+    if (salvo.ref !== undefined) {
+      const [s1, s2] = String(salvo.ref || "").split("|");
+      if ((!s1 || tem("selRef1Top", s1)) && (!s2 || tem("selRef2Top", s2))) { $("selRef1Top").value = s1 || ""; $("selRef2Top").value = s2 || ""; filtrosEstado.ref = salvo.ref || ""; }
+    }
+    const mesmoMes = infoFiltros && salvo.mesAtual === ultimo;      // o relatório abre sempre no mês mais recente
+    aplicaFiltros();
+    try {
+      const w = janela();
+      if (mesmoMes && Array.isArray(salvo.grupos)) {                    // grupos escolhidos pela pessoa neste mês
+        const marc = new Set(salvo.grupos);
+        w.document.querySelectorAll(".chk-grupo").forEach((c) => { const l = c.closest("label"); if (!l || l.style.display !== "none") c.checked = marc.has(c.value); });
+        w.gruposAuto = false; if (w.filtrarPorGrupo) w.filtrarPorGrupo();
+      } else if (w.aplicarGruposPadrao) w.aplicarGruposPadrao();       // grupos Liberados e Em Análise
+    } catch (e) {}
+    sincronizaGrupos();
+    avisaRelatorio();                 // aplica as configurações salvas no JSON (ex.: "Comparar") por cima das padrões
+  }
+
+  // ===== Filtros de cada pessoa: guardados só neste navegador (não mudam a tela de mais ninguém) =====
+  const FILTROS_LS = ESCOPO + ":faturamento_filtros_pessoais";
+  function lerFiltrosSalvos() { try { return JSON.parse(localStorage.getItem(FILTROS_LS) || "{}") || {}; } catch (e) { return {}; } }
+  function salvaFiltros(extra) {
+    const atual = Object.assign(lerFiltrosSalvos(), { sup: filtrosEstado.sup, ref: filtrosEstado.ref, mes: filtrosEstado.mes,
+      mesAtual: mesUltimo || (infoFiltros ? infoFiltros.mesAtual : null) }, extra || {});
+    try { localStorage.setItem(FILTROS_LS, JSON.stringify(atual)); } catch (e) { /* sem armazenamento */ }
+  }
+  function aplicaGrupos() {
+    const w = janela(), todos = Array.from(document.querySelectorAll(".chk-grupo-top"));
+    w.gruposAuto = false;                         // a pessoa escolheu os grupos: não volta mais ao padrão
+    salvaFiltros({ grupos: todos.filter((c) => c.checked).map((c) => c.value) });
+    const marcados = new Set(todos.filter((c) => c.checked).map((c) => c.value));
+    w.document.querySelectorAll(".chk-grupo").forEach((c) => { c.checked = marcados.has(c.value); });
+    if (w.filtrarPorGrupo) w.filtrarPorGrupo();
+    $("btnGrupo").textContent = (marcados.size === todos.length ? "Todos" : `${marcados.size} de ${todos.length}`) + " ▾";
+    $("chkTodosGrupos").checked = marcados.size === todos.length;
+  }
+
+  $("nav").addEventListener("click", (e) => {
+    const t = e.target.closest(".tab"); if (!t) return;
+    filtrosEstado.view = t.dataset.view; aplicaFiltros();
+  });
+  // a lista de grupos do topo mostra só os grupos da superintendência escolhida (o relatório já marcou quais são)
+  function sincronizaGrupos() {
+    const doc = quadro().contentDocument; if (!doc) return;
+    const caixas = Array.from(doc.querySelectorAll(".chk-grupo")).filter((c) => { const l = c.closest("label"); return !l || l.style.display !== "none"; });
+    $("listaGrupos").innerHTML = `<label><input type="checkbox" id="chkTodosGrupos" ${caixas.every((c) => c.checked) ? "checked" : ""}> <b>Selecionar todos</b></label><hr>` +
+      caixas.map((g) => `<label><input type="checkbox" class="chk-grupo-top" value="${escapa(g.value)}" ${g.checked ? "checked" : ""}> ${escapa(g.value)}</label>`).join("");
+    const marcados = caixas.filter((c) => c.checked).length;
+    $("btnGrupo").textContent = (marcados === caixas.length ? "Todos" : `${marcados} de ${caixas.length}`) + " ▾";
+  }
+  $("selSupTop").addEventListener("change", (e) => {
+    filtrosEstado.sup = e.target.value; aplicaFiltros(); sincronizaGrupos();
+    salvaFiltros({ grupos: null });               // outra SUP: os grupos voltam ao padrão dela
+  });
+  window.sincronizaGruposTopo = () => sincronizaGrupos();
+  const mudouRef = () => {
+    const escolhidas = [$("selRef1Top").value, $("selRef2Top").value].filter((v, i, a) => v && a.indexOf(v) === i);
+    filtrosEstado.ref = escolhidas.join("|"); aplicaFiltros(); salvaFiltros();
+  };
+
+  $("selRef1Top").addEventListener("change", mudouRef);
+  $("selRef2Top").addEventListener("change", mudouRef);
+  $("selMesTop").addEventListener("change", (e) => trocaMes(e.target.value));
+  $("btnGrupo").addEventListener("click", (e) => { e.stopPropagation(); $("ddGrupo").classList.toggle("aberto"); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#ddGrupo")) $("ddGrupo").classList.remove("aberto"); });
+  $("listaGrupos").addEventListener("change", (e) => {
+    if (e.target.id === "chkTodosGrupos") document.querySelectorAll(".chk-grupo-top").forEach((c) => { c.checked = e.target.checked; });
+    aplicaGrupos();
+  });
+  // PDF executivo: o arquivo .pdf é gerado direto (jsPDF + html2canvas, da pasta lib/ do site) — sem a janela de impressão
+  // o código das bibliotecas é passado como texto: o relatório o coloca no documento do PDF (é lá que elas desenham)
+  let codigoLibsPdf = null;
+  async function libsPdf() {
+    if (!codigoLibsPdf) {
+      codigoLibsPdf = Promise.all(["lib/jspdf.umd.min.js", "lib/html2canvas.min.js"].map(async (u) => {
+        const r = await fetch(u); if (!r.ok) throw new Error(`não carregou ${u} (HTTP ${r.status})`); return r.text();
+      }));
+    }
+    try { return { codigo: await codigoLibsPdf }; } catch (e) { codigoLibsPdf = null; console.warn(e); return null; }
+  }
+  window.libsPdfSite = libsPdf;                                    // o PDF da aba One page usa as mesmas bibliotecas
+  // Executivo: o botão abre a escolha entre a versão para ler no celular (padrão) e a A4 para imprimir
+  const menuPdf = $("menuPdf");
+  const fechaMenuPdf = () => { menuPdf.hidden = true; $("btnPdf").setAttribute("aria-expanded", "false"); };
+  $("btnPdf").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuPdf.hidden = !menuPdf.hidden; $("btnPdf").setAttribute("aria-expanded", String(!menuPdf.hidden));
+  });
+  document.addEventListener("click", (e) => { if (!menuPdf.hidden && !e.target.closest("#menuPdfWrap")) fechaMenuPdf(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuPdf.hidden) fechaMenuPdf(); });
+  menuPdf.querySelectorAll("button[data-modo]").forEach((b) => b.addEventListener("click", async () => {
+    fechaMenuPdf();
+    const w = janela(); w.focus();
+    if (!w.gerarExecutivo) { w.print(); return; }                 // relatório antigo (sem executivo): imprime a tela
+    if (b.dataset.modo === "juntar") { $("arqJuntar").value = ""; $("arqJuntar").click(); return; }   // escolhe o resumo do outro painel
+    w.gerarExecutivo(await libsPdf(), b.dataset.modo);            // sem as bibliotecas, o relatório tenta o CDN e depois a impressão
+  }));
+  // Interior + Leste: lê o "Resumo para juntar" escolhido e gera o PDF único no relatório
+  $("arqJuntar").addEventListener("change", async () => {
+    const f = $("arqJuntar").files[0]; if (!f) return;
+    const w = janela();
+    if (!w.gerarExecutivo || !w.execLeResumo) { alert("Este relatório foi gerado por uma versão anterior do painel: atualize a análise para juntar os executivos."); return; }
+    w.gerarExecutivo(await libsPdf(), "juntar", await f.text());
+  });
+  // Prints da apresentação: o relatório gera o PNG (e baixa); aqui ele também vai para a área de transferência (Ctrl+V no slide).
+  // O ClipboardItem recebe a promessa na hora do clique: a cópia continua valendo depois do tempo de gerar a imagem.
+  const menuPrint = $("menuPrint");
+  const fechaMenuPrint = () => { menuPrint.hidden = true; $("btnPrint").setAttribute("aria-expanded", "false"); };
+  $("btnPrint").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuPrint.hidden = !menuPrint.hidden; $("btnPrint").setAttribute("aria-expanded", String(!menuPrint.hidden));
+  });
+  document.addEventListener("click", (e) => { if (!menuPrint.hidden && !e.target.closest("#menuPrintWrap")) fechaMenuPrint(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuPrint.hidden) fechaMenuPrint(); });
+  menuPrint.querySelectorAll("button[data-slides]").forEach((b) => b.addEventListener("click", () => {
+    fechaMenuPrint();
+    const w = janela();
+    if (!w.gerarSlides) { alert("Este relatório foi gerado por uma versão anterior do painel: atualize a análise para ter os slides."); return; }
+    w.gerarSlides(true);                                          // a Análise de Garantia vai sem a linha dos divergentes
+  }));
+  menuPrint.querySelectorAll("button[data-print]").forEach((b) => b.addEventListener("click", () => {
+    fechaMenuPrint();
+    const w = janela();
+    if (!w.gerarPrint) { alert("Este relatório foi gerado por uma versão anterior do painel: atualize a análise para ter os prints."); return; }
+    const imagem = libsPdf().then((l) => w.gerarPrint(b.dataset.print, l));
+    let copia = null;
+    try { if (navigator.clipboard && window.ClipboardItem) copia = navigator.clipboard.write([new ClipboardItem({ "image/png": imagem })]); } catch (e) { copia = null; }
+    (copia || Promise.reject(new Error("sem área de transferência")))
+      .then(() => w.printAviso("Print copiado: cole no slide com Ctrl+V (também foi baixado em PNG).", 6000))
+      .catch(() => imagem.catch(() => null));        // sem cópia, fica o arquivo baixado (e o aviso do relatório)
+  }));
+  $("btnOnePage").addEventListener("click", async () => {
+    const w = janela(); w.focus();
+    if (!w.gerarOnePage) { alert("Este relatório foi gerado por uma versão anterior do painel: atualize a análise para ter o One page."); return; }
+    filtrosEstado.view = "onepage"; aplicaFiltros();               // mostra a folha que vai para o PDF
+    w.gerarOnePage(await libsPdf());
+  });
+  // Cortadas com consumo: analítico das ligações cortadas com Consumo Medido > 0, com os filtros da tela
+  // Bases analíticas (aba Dados): o botão abre a lista de bases; o relatório monta o Excel com os filtros da tela
+  const menuBases = $("menuBases");
+  const fechaMenuBases = () => { menuBases.hidden = true; $("btnBases").setAttribute("aria-expanded", "false"); };
+  $("btnBases").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuBases.hidden = !menuBases.hidden; $("btnBases").setAttribute("aria-expanded", String(!menuBases.hidden));
+  });
+  document.addEventListener("click", (e) => { if (!menuBases.hidden && !e.target.closest("#menuBasesWrap")) fechaMenuBases(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuBases.hidden) fechaMenuBases(); });
+  menuBases.querySelectorAll("button[data-base]").forEach((b) => b.addEventListener("click", () => {
+    fechaMenuBases();
+    const w = janela();
+    if (!w.baixarBaseAnalitica) { alert("Este relatório foi gerado por uma versão anterior do painel: atualize a análise para baixar as bases analíticas."); return; }
+    w.baixarBaseAnalitica(b.dataset.base);
+  }));
+  // ===== Extrair base por matrículas e meses (como a aba Base do painel da arrecadação) =====
+  // O Python monta a base a partir do que já leu da pasta (todos os meses e grupos); a lista de matrículas fica neste navegador.
+  const EXT_LS = ESCOPO + ":faturamento_extrair_ligs";
+  let extArquivo = null, esperaExtrair = null, extUltimo = null;
+  // Validação do escalonamento do esgoto: o relatório (botão do Comparativo Esgoto) pede ao Python da análise carregada
+  // Slides da apresentação: o relatório descreve cada slide (com o que está na tela) e o Python, com o python-pptx, monta o .pptx
+  let esperaSlides = null;
+  window.baixarSlidesSite = async (spec) => {
+    if (!worker || !relPorMes.size) return { erro: "A análise não está carregada (o painel foi reaberto sem reler a pasta). Clique em ↻ Atualizar e tente de novo." };
+    if (esperaSlides) return { erro: "Os slides já estão sendo gerados." };
+    const msg = await new Promise((ok) => { esperaSlides = ok; worker.postMessage({ fase: "slides", spec }); });
+    if (msg.tipo === "slidesErro") return { erro: "Não foi possível gerar os slides: " + msg.motivo };
+    extBaixa(msg.info.nome, msg.conteudo, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+    return { info: msg.info };
+  };
+  let esperaEscalonamento = null;
+  window.baixarEscalonamentoSite = async (params) => {
+    if (!worker || !relPorMes.size) return { erro: "A análise não está carregada (o painel foi reaberto sem reler a pasta). Clique em ↻ Atualizar e tente de novo." };
+    if (esperaEscalonamento) return { erro: "Já está gerando." };
+    const msg = await new Promise((ok) => { esperaEscalonamento = ok; worker.postMessage({ fase: "escalonamento", params }); });
+    if (msg.tipo === "escalonamentoErro") return { erro: "Não foi possível gerar: " + msg.motivo };
+    if (!msg.info.linhas) return { info: msg.info };
+    const xlsx = /\.xlsx$/i.test(msg.info.nome);
+    extBaixa(msg.info.nome, msg.conteudo, xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv;charset=utf-8");
+    return { info: msg.info };
+  };
+  const extLigsDoTexto = (t) => Array.from(new Set(String(t || "").split(/[\s,;|]+/).map((x) => x.replace(/\.0+$/, "").replace(/\D/g, "").replace(/^0+/, "")).filter(Boolean)));
+  function extAtualizaQtd() {
+    const n = extLigsDoTexto($("extLigs").value).length;
+    $("extQtd").textContent = `${n.toLocaleString("pt-BR")} matrícula(s)` + (extArquivo ? ` + arquivo ${extArquivo.nome}` : "");
+    try { localStorage.setItem(EXT_LS, $("extLigs").value.slice(0, 2e6)); } catch (e) {}
+  }
+  const extModo = () => (document.querySelector('input[name="extModo"]:checked') || {}).value;
+  function extPrepara() {
+    const meses = (mesesTodos || (infoFiltros && infoFiltros.meses) || []).map((m) => m.ref);
+    const atual = (infoFiltros && infoFiltros.mesAtual) || meses[meses.length - 1];
+    const marcados = new Set(Array.from($("extMeses").querySelectorAll("input:checked")).map((i) => i.value));
+    $("extMeses").innerHTML = meses.slice().reverse().map((m) => `<label><input type="checkbox" value="${escapa(m)}" ${(marcados.size ? marcados.has(m) : m === atual) ? "checked" : ""}> ${escapa(nomeMes(m))}</label>`).join("")
+      || '<span class="dlg-qtd">Sem meses na base.</span>';
+    if (!$("extLigs").value) { try { $("extLigs").value = localStorage.getItem(EXT_LS) || ""; } catch (e) {} }
+    $("extLigs").disabled = extModo() === "todas";
+    extAtualizaQtd();
+  }
+  // o menu Bases analíticas leva ao quadro da aba Dados
+  $("btnExtrairAbrir").addEventListener("click", () => {
+    fechaMenuBases();
+    filtrosEstado.view = "base"; aplicaFiltros();
+    if (!$("extLigs").disabled) $("extLigs").focus({ preventScroll: true });
+  });
+  document.querySelectorAll('input[name="extModo"]').forEach((r) => r.addEventListener("change", () => { $("extLigs").disabled = extModo() === "todas"; }));
+  $("extLigs").addEventListener("input", extAtualizaQtd);
+  $("extLimpar").addEventListener("click", () => { $("extLigs").value = ""; extArquivo = null; extAtualizaQtd(); });
+  $("extArquivo").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    extArquivo = { nome: f.name, conteudo: await f.arrayBuffer() };
+    document.querySelector('input[name="extModo"][value="lista"]').checked = true; $("extLigs").disabled = false;
+    extAtualizaQtd();
+  });
+  $("extTodosMeses").addEventListener("click", () => $("extMeses").querySelectorAll("input").forEach((i) => { i.checked = true; }));
+  $("extNenhumMes").addEventListener("click", () => $("extMeses").querySelectorAll("input").forEach((i) => { i.checked = false; }));
+  const extBaixa = (nome, conteudo, tipo) => {
+    const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+    const a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  $("extGerar").addEventListener("click", async () => {
+    if (esperaExtrair) return;
+    if (!worker || !relPorMes.size) {           // painel reaberto da cópia guardada (aba suspensa) ou relatório aberto de arquivo
+      $("extStatus").innerHTML = pastaHandle
+        ? 'A análise não está carregada (o painel foi reaberto sem reler a pasta). <button type="button" class="dlg-btn" id="extRecarregar">↻ Reler a pasta</button> e depois clique de novo em Baixar analítico.'
+        : "Para baixar o analítico, conecte a pasta (📁 Conectar pasta) e carregue a análise.";
+      if ($("extRecarregar")) $("extRecarregar").onclick = () => atualiza();
+      return;
+    }
+    const todas = extModo() === "todas", meses = Array.from($("extMeses").querySelectorAll("input:checked")).map((i) => i.value);
+    if (!todas && !extLigsDoTexto($("extLigs").value).length && !extArquivo) { $("extStatus").textContent = "Informe as matrículas (cole a lista ou carregue um arquivo) ou escolha Todas as matrículas."; return; }
+    if (!meses.length) { $("extStatus").textContent = "Marque pelo menos um mês."; return; }
+    const formato = (document.querySelector('input[name="extFormato"]:checked') || {}).value || "matricula";
+    $("extGerar").disabled = true; $("extStatus").textContent = "⏳ Montando a base…"; $("extResultado").innerHTML = "";
+    try {
+      const params = { modo: todas ? "todas" : "lista", texto: todas ? "" : $("extLigs").value, nomeArquivo: extArquivo && !todas ? extArquivo.nome : "", meses, formato };
+      const arquivo = extArquivo && !todas ? extArquivo.conteudo.slice(0) : null;
+      const msg = await new Promise((ok) => { esperaExtrair = ok; worker.postMessage({ fase: "extrair", params, arquivo }, arquivo ? [arquivo] : []); });
+      if (msg.tipo === "extracaoErro") { $("extStatus").textContent = "Não foi possível extrair: " + msg.motivo; return; }
+      const i = msg.info, xlsx = /\.xlsx$/i.test(i.nome);
+      extUltimo = { nome: i.nome, conteudo: msg.conteudo, tipo: xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv;charset=utf-8" };
+      extBaixa(extUltimo.nome, extUltimo.conteudo, extUltimo.tipo);
+      $("extStatus").textContent = `${i.linhas.toLocaleString("pt-BR")} linha(s) · ${i.nome}`;
+      const porMes = Object.entries(i.porMes);
+      $("extResultado").innerHTML = '<table><thead><tr><th>Mês</th><th>Linhas</th></tr></thead><tbody>'
+        + porMes.map(([m, n]) => `<tr><td>${escapa(nomeMes(m))}</td><td>${n.toLocaleString("pt-BR")}</td></tr>`).join("")
+        + `<tr><th>Total</th><th>${i.linhas.toLocaleString("pt-BR")}</th></tr></tbody></table>`
+        + '<div class="dlg-acoes"><button type="button" class="dlg-btn" id="extDeNovo">Baixar de novo</button>'
+        + (i.naoEncontradas.length ? `<button type="button" class="dlg-btn" id="extNao">Baixar matrículas não encontradas (${i.naoEncontradas.length.toLocaleString("pt-BR")})</button>` : "") + "</div>"
+        + (i.naoEncontradas.length ? `<p class="dlg-nota">${i.naoEncontradas.length.toLocaleString("pt-BR")} de ${i.matriculas.toLocaleString("pt-BR")} matrícula(s) não aparecem na base nos meses marcados.</p>` : "");
+      $("extDeNovo").onclick = () => extBaixa(extUltimo.nome, extUltimo.conteudo, extUltimo.tipo);
+      if ($("extNao")) $("extNao").onclick = () => extBaixa("Matriculas_nao_encontradas.csv", "\ufeffMatrícula\r\n" + i.naoEncontradas.join("\r\n"), "text/csv;charset=utf-8");
+    } finally { $("extGerar").disabled = false; esperaExtrair = null; }
+  });
+  $("btnCortadas").addEventListener("click", () => {
+    const w = janela();
+    if (!w.baixarCortadasConsumo) { alert("Este relatório foi gerado por uma versão anterior do painel: atualize a análise para baixar as cortadas com consumo."); return; }
+    w.baixarCortadasConsumo();
+  });
+  quadro().addEventListener("load", () => { if (quadro().srcdoc) montaFiltros(); });
+
+  btnPasta.addEventListener("click", escolhePasta);
+  $("btnCancelar").addEventListener("click", () => { if (rodando) cancelaExecucao(); });
+  document.addEventListener("click", (e) => {
+    if (e.target.id === "btnRecarregar") location.reload();
+    if (e.target.id === "btnPastaAlt") { inputPasta.value = ""; inputPasta.click(); }
+  });
+  // ===== Export "Acompanhamento Mensal" (não aparece no painel nem no PDF) =====
+  // Gera no Python (análise já carregada) as tabelas da planilha semanal da SUP escolhida. As indiretas dividem o realizado
+  // de cada semana pelos dias úteis da semana: cada export guarda o realizado acumulado ("foto") no ajustes_relatorio.json,
+  // seção "acompanhamento", e o próximo usa a diferença.
+  let esperaAcomp = null;
+  // Orçados do arquivo: escolhidos aqui, só para ele (vazio = padrão: RF mais recente no faturamento por ciclo, SUP nas indiretas)
+  const ACOMP_ORC_LS = ESCOPO + ":faturamento_acomp_orcados";
+  // contagem semanal zerada em 29/10/2026: as fotos guardadas antes disso são apagadas no primeiro export
+  const ACOMP_ZERADO = "2026-10-29";
+  const zeradoAntes = (d) => !d || !d.acompanhamento_zerado || d.acompanhamento_zerado < ACOMP_ZERADO;
+  const lerOrcAcomp = () => { try { return JSON.parse(localStorage.getItem(ACOMP_ORC_LS) || "{}") || {}; } catch (e) { return {}; } };
+  function montaMenuAcomp() {
+    const fontes = (infoFiltros && infoFiltros.fontes) || [], salvo = lerOrcAcomp();
+    const ordemRf = (n) => { const m = /RF\s*0*(\d+)\s*T\s*(\d{2,4})/i.exec(n); return m ? (+m[2] < 100 ? +m[2] + 2000 : +m[2]) * 100 + +m[1] : -1; };
+    const rfs = fontes.filter((f) => !/SUP/i.test(f)), rfNovo = rfs.slice().sort((a, b) => ordemRf(b) - ordemRf(a))[0], sup = fontes.find((f) => /SUP/i.test(f));
+    const preenche = (sel, padrao, valor) => {
+      sel.innerHTML = `<option value="">Padrão${padrao ? ` (${escapa(padrao)})` : ""}</option>` + fontes.map((f) => `<option value="${escapa(f)}">${escapa(f)}</option>`).join("");
+      sel.value = fontes.includes(valor) ? valor : "";
+    };
+    preenche($("acompOrcCiclo"), rfNovo, salvo.ciclo);
+    preenche($("acompOrcInd"), sup, salvo.indiretas);
+  }
+  const menuAcomp = $("menuAcomp");
+  const fechaMenuAcomp = () => { menuAcomp.hidden = true; $("btnAcomp").setAttribute("aria-expanded", "false"); };
+  $("btnAcomp").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (menuAcomp.hidden) montaMenuAcomp();
+    menuAcomp.hidden = !menuAcomp.hidden; $("btnAcomp").setAttribute("aria-expanded", String(!menuAcomp.hidden));
+  });
+  document.addEventListener("click", (e) => { if (!menuAcomp.hidden && !e.target.closest("#menuAcompWrap")) fechaMenuAcomp(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menuAcomp.hidden) fechaMenuAcomp(); });
+  ["acompOrcCiclo", "acompOrcInd"].forEach((id) => $(id).addEventListener("change", () => {
+    try { localStorage.setItem(ACOMP_ORC_LS, JSON.stringify({ ciclo: $("acompOrcCiclo").value, indiretas: $("acompOrcInd").value })); } catch (e) {}
+  }));
+  $("btnAcompZerar").addEventListener("click", async () => {
+    if (!pastaHandle) { window.avisoSite("Sem pasta conectada não há contagem guardada.", true); return; }
+    if (!confirm("Zerar a contagem semanal do Acompanhamento?\n\nApaga as \"fotos\" guardadas das indiretas (todas as superintendências e meses). O próximo arquivo começa do zero e passa a ser a primeira foto.")) return;
+    const res = await window.arquivoCompartilhado.atualizar((d) => { d.acompanhamento = {}; d.acompanhamento_zerado = new Date().toISOString().slice(0, 10); });
+    fechaMenuAcomp();
+    window.avisoSite(res.ok ? "Contagem semanal do Acompanhamento zerada." : `Não foi possível zerar (${res.motivo}).`, !res.ok);
+  });
+  $("btnAcompGerar").addEventListener("click", async () => {
+    if (!worker || esperaAcomp) return;
+    fechaMenuAcomp();
+    const b = $("btnAcomp"), texto = b.textContent;
+    const orcados = { ciclo: $("acompOrcCiclo").value, indiretas: $("acompOrcInd").value };
+    b.disabled = true; b.textContent = "⏳ Gerando…";
+    try {
+      const sup = filtrosEstado.sup || "TODAS", ref = infoFiltros ? infoFiltros.mesAtual : "";
+      let fotos = [];
+      if (pastaHandle) {
+        const d = await window.arquivoCompartilhado.ler();
+        fotos = zeradoAntes(d) ? [] : (d && d.acompanhamento && d.acompanhamento[ref] && d.acompanhamento[ref][sup]) || [];
+      }
+      const msg = await new Promise((ok) => { esperaAcomp = ok; worker.postMessage({ fase: "acompanhamento", sup, fotos, orcados, ref: ref === mesUltimo ? null : ref }); });   // o mês da tela
+      if (msg.tipo === "acompanhamentoErro") { window.avisoSite("Não foi possível gerar o Acompanhamento: " + msg.motivo, true); return; }
+      const url = URL.createObjectURL(new Blob([msg.conteudo], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const a = document.createElement("a"); a.href = url; a.download = msg.info.nome; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (pastaHandle) {                          // guarda a foto desta data (substitui a do mesmo dia)
+        const foto = msg.info.foto, r = msg.info.ref, sp = msg.info.sup;
+        const res = await window.arquivoCompartilhado.atualizar((d) => {
+          if (zeradoAntes(d)) { d.acompanhamento = {}; d.acompanhamento_zerado = ACOMP_ZERADO; }   // começa do zero
+          const m = (d.acompanhamento = d.acompanhamento || {}), mr = (m[r] = m[r] || {});
+          mr[sp] = (mr[sp] || []).filter((f) => f.ate !== foto.ate).concat([foto]).sort((x, y) => (x.ate < y.ate ? -1 : 1));
+        });
+        window.avisoSite(`Acompanhamento baixado (${msg.info.nome})` + (res.ok ? "." : ` — a semana não ficou guardada na pasta (${res.motivo}).`), !res.ok);
+      } else window.avisoSite(`Acompanhamento baixado (${msg.info.nome}). Sem pasta conectada, as indiretas dividem o realizado do mês pelos dias que já passaram.`);
+    } finally { b.disabled = false; b.textContent = texto; esperaAcomp = null; }
+  });
+  // ===== Excel de Grandes Clientes (botão "GC" da aba Dados do relatório) =====
+  // O relatório manda a lista (planilha da pasta + adicionadas); o Python, com a análise já carregada, monta o Excel com
+  // todos os meses. Devolve { ok, info | motivo } para o relatório mostrar a mensagem.
+  let esperaGC = null;
+  window.baixarGC = async (lista) => {
+    if (!worker || !$("btnAcomp") || $("btnAcomp").hidden)
+      return { ok: false, motivo: "a análise não está carregada neste site: clique em Selecionar pasta e analisar (ou Atualizar) e tente de novo" };
+    if (esperaGC) return { ok: false, motivo: "o Excel de GC ainda está sendo gerado" };
+    const msg = await new Promise((ok) => { esperaGC = ok; worker.postMessage({ fase: "gc", lista }); });
+    if (msg.tipo === "gcErro") return { ok: false, motivo: msg.motivo };
+    const url = URL.createObjectURL(new Blob([msg.conteudo], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a"); a.href = url; a.download = msg.info.nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return { ok: true, info: msg.info };
+  };
+  // Dados das matrículas GC para a tela (as adicionadas no relatório): null se a análise não está carregada
+  const filaGCDados = [];
+  window.dadosGC = async (lista) => {
+    if (!worker || !$("btnAcomp") || $("btnAcomp").hidden) return null;
+    const msg = await new Promise((ok) => { filaGCDados.push(ok); worker.postMessage({ fase: "gcDados", lista }); });
+    return msg.tipo === "gcDados" ? msg.dados : null;
+  };
+  // Abrir um relatório já gerado (no celular: Relatorio_Faturamento.html da pasta). Escolher junto o ajustes_relatorio.json
+  // usa os ajustes mais recentes do arquivo no lugar dos que vieram embutidos.
+  $("btnAbrirRel").addEventListener("click", () => $("inputRelatorio").click());
+  $("btnFiltrosCel").addEventListener("click", () => {
+    const aberto = document.querySelector(".top").classList.toggle("filtros-abertos");
+    $("btnFiltrosCel").setAttribute("aria-expanded", aberto ? "true" : "false");
+  });
+  $("inputRelatorio").addEventListener("change", async () => {
+    const arqs = Array.from($("inputRelatorio").files || []);
+    $("inputRelatorio").value = "";
+    const h = arqs.find((f) => /\.html?$/i.test(f.name)), j = arqs.find((f) => /\.json$/i.test(f.name));
+    if (!h) { window.avisoSite("Escolha o arquivo do relatório (.html), ex.: Relatorio_Faturamento.html.", true); return; }
+    let html = await h.text();
+    if (j) {
+      try { html = comAjustes(html, JSON.parse(await j.text())); }
+      catch (e) { window.avisoSite("O arquivo de ajustes (.json) não pôde ser lido: usando os ajustes que vieram no relatório.", true); }
+    }
+    let mes = "";
+    try { const m = /id="info-filtros">([\s\S]*?)<\/script>/.exec(html); mes = m ? nomeMes(JSON.parse(m[1]).mesAtual) : ""; } catch (e) {}
+    const salvo = (/id="ajustes-copia" data-salvo="([^"]+)"/.exec(html) || [])[1];
+    htmlAtual = null;                             // relatório aberto de arquivo: não regrava a cópia
+    $("btnAcomp").hidden = true;                  // sem a análise carregada não há como gerar o Acompanhamento
+    $("titulo").textContent = "Faturamento" + (mes ? ` — ${mes}` : "") + " (relatório salvo)";
+    document.title = "Relatório" + (mes ? ` ${mes}` : "");
+    progresso.hidden = true;
+    $("fonteStatus").hidden = true;
+    $("quadroRelatorio").srcdoc = html;
+    $("quadroRelatorio").hidden = false;
+    $("vazioWrap").hidden = true;
+    document.body.classList.add("relatorio-aberto");
+    window.avisoSite(`Relatório "${h.name}" aberto` + (salvo ? ` · ajustes de ${new Date(salvo).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : "")
+      + " — somente leitura: as alterações são feitas no computador com a pasta conectada.");
+  });
+  // celular/tablet sem acesso a pastas: só o "Abrir relatório"
+  if (!("showDirectoryPicker" in window) && matchMedia("(pointer: coarse)").matches) document.body.classList.add("sem-pasta");
+  $("btnLimparCache").addEventListener("click", () => {
+    if (!confirm("Apagar os arquivos já lidos guardados neste navegador? A próxima análise vai ler todos os arquivos de novo.")) return;
+    pegaWorker().postMessage({ fase: "limparCache" });
+  });
+  btnAtualizar.addEventListener("click", atualiza);
+  btnEtapa2.addEventListener("click", () => { if (rodando || !pastaHandle) return; forcarEtapa2 = true; analisaHandle(pastaHandle); });
+  $("btnCopiarLog").addEventListener("click", () => {
+    const texto = $("logExecucao").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject()).catch(() => {
+      const r = document.createRange(); r.selectNodeContents($("logExecucao"));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    });
+  });
+
+  inputPasta.addEventListener("change", async () => {
+    const lista = Array.from(inputPasta.files || []);
+    if (!lista.length) return;
+    // modo alternativo (ou navegador sem a conexão de pasta): só leitura — nada é gravado numa pasta antiga que travou
+    pastaHandle = null; nuvemInicial(); btnAtualizar.hidden = true; btnEtapa2.hidden = true;
+    iniciaExecucao();
+    const minha = execucao;
+    const nomePasta = (lista[0].webkitRelativePath || "").split("/")[0] || "pasta";
+    try {
+      const arquivos = await lerListaArquivos(lista);
+      if (minha === execucao) enviaParaAnalise(arquivos, nomePasta);
+    } catch (e) {
+      mostraErro("Não foi possível ler os arquivos.", String(e));
+    }
+  });
+
+  // ===== Ao abrir o site: aguarda a pasta conectada e tenta carregar os arquivos sozinho =====
+  // O navegador só deixa pedir de novo a permissão da pasta depois de um clique/tecla do usuário.
+  // Então: se a permissão já vale, carrega na hora; se não, a PRIMEIRA interação com a página
+  // (clique em qualquer lugar ou tecla) reconecta e carrega sozinha.
+  // Aba descartada pelo navegador (economia de memória do Chrome/Edge): ao voltar, a página recarrega do zero. Em vez de reler
+  // a pasta e refazer a análise, mostra na hora o último relatório guardado (o mesmo que estava na tela). A análise do Python
+  // não fica carregada: ↻ Atualizar relê a pasta quando for preciso (troca de mês, Acompanhamento, extrair bases).
+  function restauraRelatorio(salvo, h) {
+    if (h) { pastaHandle = h; nuvemInicial(); btnAtualizar.hidden = false; btnEtapa2.hidden = false; btnAtualizar.title = `Reler a pasta "${h.name}"`; }
+    relPorMes = new Map([[salvo.refAtual, { html: salvo.html, refAnterior: salvo.refAnterior }]]);
+    mesUltimo = salvo.refAtual; mesesTodos = null; htmlAtual = null;
+    tituloPeriodo(salvo.refAtual, salvo.refAnterior);
+    progresso.hidden = true; $("fonteStatus").hidden = true; $("btnAcomp").hidden = true;
+    $("quadroRelatorio").srcdoc = salvo.html;
+    $("quadroRelatorio").hidden = false;
+    $("vazioWrap").hidden = true;
+    document.body.classList.add("relatorio-aberto");
+    const quando = new Date(salvo.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    window.avisoSite(`O navegador tinha suspendido a aba para liberar memória: o painel voltou com o relatório de ${quando}, sem reler a pasta. `
+      + "Para reler os arquivos (ou trocar de mês, Acompanhamento e extrair bases), clique em ↻ Atualizar.");
+    if (!h) return;
+    // as alterações (justificativas, forecast...) continuam indo para a pasta: o 1º clique devolve a permissão, sem reler nada
+    h.queryPermission({ mode: "readwrite" }).then((p) => {
+      if (p === "granted") return;
+      const libera = () => { document.removeEventListener("pointerdown", libera, true); h.requestPermission({ mode: "readwrite" }).catch(() => {}); };
+      document.addEventListener("pointerdown", libera, true);
+    }).catch(() => {});
+  }
+
+  (async function inicia() {
+    if (!("showDirectoryPicker" in window)) return;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const h = await idb.get("pasta");
+    if (document.wasDiscarded) {                  // a aba foi descartada pelo navegador: volta o que estava na tela
+      const salvo = await idb.get("relatorioSalvo");
+      if (salvo && salvo.html && (!h || !salvo.pasta || salvo.pasta === h.name)) { restauraRelatorio(salvo, h); return; }
+    }
+    if (!h) return;
+    pastaHandle = h;
+    nuvemInicial();
+    btnAtualizar.hidden = false;
+    btnEtapa2.hidden = false;
+    btnAtualizar.title = `Reler a pasta "${h.name}"`;
+    const nome = h.name ? ` <b>${h.name}</b>` : "";
+
+    let permissao = "prompt";
+    try { permissao = await h.queryPermission({ mode: "read" }); } catch (e) {}
+    if (permissao === "granted") {
+      setFonte(`Pasta anterior:${nome} — lendo os arquivos…`);
+      analisaHandle(h);
+      return;
+    }
+
+    // Tenta pedir a permissão já ao abrir (alguns navegadores deixam); senão, espera o 1º clique
+    try {
+      if ((await h.requestPermission({ mode: "read" })) === "granted") {
+        setFonte(`Pasta anterior:${nome} — lendo os arquivos…`);
+        analisaHandle(h);
+        return;
+      }
+    } catch (e) { /* precisa de um gesto do usuário */ }
+
+    setFonte(`Pasta anterior encontrada (${nome.trim() || "conectada"}) — <b>clique em qualquer lugar da página</b> para reconectar e carregar. No aviso do Chrome, escolha <b>Permitir em todas as visitas</b> para a conexão ser automática.`);
+    const reconecta = (ev) => {
+      document.removeEventListener("pointerdown", reconecta, true);
+      document.removeEventListener("keydown", reconecta, true);
+      if (rodando) return;
+      if (ev.target && ev.target.closest && ev.target.closest("#btnPasta")) return;   // quer escolher outra pasta
+      setFonte(`Reconectando${nome ? " com" + nome : ""}…`);
+      analisaHandle(h);
+    };
+    document.addEventListener("pointerdown", reconecta, true);
+    document.addEventListener("keydown", reconecta, true);
+  })();
+})();
+</script>
+<script>
+// ===== Tour "❔ Como usar": passo a passo pelos botões e abas do painel =====
+// Cada passo destaca um elemento (no site ou dentro do relatório, f: true) e explica para que serve. aba: abre a aba antes.
+// Passo cujo elemento não existe na tela (ex.: botão que só aparece com a pasta conectada) mostra o balão no centro, com a nota.
+(function () {
+  const PASSOS = [
+    { cap: "Começo", sel: "#btnPasta", t: "📁 Conectar pasta", h: "<p>Escolha a pasta do OneDrive/SharePoint com os arquivos do mês (fatura, consumo, cronograma, serviço avulso e orçados). O painel lê tudo aqui no navegador, inclusive as subpastas; nada é enviado para a internet.</p><p class=\"tour-nota\">Nas próximas visitas a pasta abre sozinha. Se o Chrome perguntar, escolha <b>Permitir em todas as visitas</b>.</p>" },
+    { cap: "Começo", sel: "#btnAtualizar", t: "↻ Atualizar", h: "<p>Relê a pasta quando chegam arquivos novos. Só os arquivos que mudaram são lidos de novo, por isso é mais rápido que a primeira vez.</p>", falta: "Aparece depois que a pasta é conectada." },
+    { cap: "Começo", sel: "#btnAbrirRel", t: "📄 Abrir relatório", h: "<p>Abre um relatório já gerado, sem conectar a pasta: o arquivo <b>Relatorio_Faturamento.html</b>, que o painel grava na pasta a cada análise. É o jeito de ver no celular.</p><p class=\"tour-nota\">Aberto assim, o relatório é só para leitura.</p>" },
+    { cap: "Começo", sel: "#nuvem", t: "Nuvem: salvo na pasta", h: "<p>Tudo o que vocês editam (forecast, situação dos grupos, garantia, justificativas, plano de ação) fica salvo na pasta e vale para todos que usam a mesma pasta.</p><ul><li><b>✓</b> tudo salvo.</li><li><b>✕</b> sem pasta conectada ou alteração ainda não salva.</li></ul><p>Clique na nuvem para salvar e sincronizar de novo.</p>" },
+    { cap: "Começo", sel: "#versao", t: "Versão do painel", h: "<p>O número mostra a versão no ar. Quando ele muda, as novidades já estão disponíveis (pode ser preciso clicar em ↻ Atualizar para o relatório ganhar as opções novas).</p>" },
+    { cap: "Começo", sel: "a.btn-top[href*='bookcomercial']", t: "🏠 Menu", h: "<p>Volta para o menu com os outros painéis.</p>" },
+
+    { cap: "Filtros", sel: "#fgSup", t: "Superintendência", h: "<p>Todas, ou uma superintendência. Tabelas, indicadores, orçados, PDF, prints e slides seguem a escolhida.</p>" },
+    { cap: "Filtros", sel: "#fgRef", t: "Comparar", h: "<p>Até duas planilhas de orçado (por exemplo RF01T26 e RF SUP) para os Δ % e Δ R$ das tabelas.</p>" },
+    { cap: "Filtros", sel: "#fgMes", t: "Mês", h: "<p>O mês da análise. Um mês que já fechou aparece sem forecast, com o realizado como fechamento.</p>" },
+    { cap: "Filtros", sel: "#fgGrupo", t: "Grupo", h: "<p>Marque os grupos que entram nas contas: todos, só os liberados ou só alguns. A escolha fica guardada para cada pessoa.</p>" },
+
+    { cap: "Abas", sel: "#nav", t: "As abas do relatório", h: "<p>Cada aba mostra uma parte da análise. Os filtros do cabeçalho valem para todas. Nos próximos passos o tour abre cada aba.</p><p class=\"tour-nota\">A seta <b>⬇≡</b> ao lado dos títulos baixa o analítico por matrícula daquele quadro.</p>" },
+    { cap: "Abas", aba: "resumo", sel: "#nav .tab[data-view='resumo']", t: "Resumo", h: "<p>A visão geral do mês: os 8 indicadores com a variação contra o mês anterior, o faturamento por grupo, os dias de leitura, os destaques e o resumo por grupo. É a primeira página do Executivo em PDF.</p>" },
+    { cap: "Abas", aba: "resumo", f: true, sel: "#card-justificativa", t: "Justificativas e observações", h: "<p>Escreva aqui a análise de cada grupo. O texto fica salvo na pasta e vai para a página <b>Análise de Ciclo</b> do PDF.</p>" },
+    { cap: "Abas", aba: "tabelas", sel: "#nav .tab[data-view='tabelas']", t: "Diretas", h: "<p>O faturamento direto de água e esgoto grupo a grupo: comparativo mês a mês, por ciclo contra o orçado e os orçados de todas as planilhas. A coluna <b>Situação</b> (Liberado / Em análise) pode ser trocada à mão.</p><p class=\"tour-nota\">No Comparativo Esgoto, o botão <b>Validação do escalonamento</b> baixa o % do esgoto sobre a água por grupo e mês.</p>" },
+    { cap: "Abas", aba: "analise", sel: "#nav .tab[data-view='analise']", t: "Análise", h: "<p>Quadros para investigar o mês: ativas × cortadas, migração de grupos, acima × abaixo do mínimo, situação de lançamento, cortadas com consumo, variação e consumo faturado por categoria, e os Top 100 de quedas e aumentos.</p>" },
+    { cap: "Abas", aba: "indiretas", sel: "#nav .tab[data-view='indiretas']", t: "Indiretas", h: "<p>Os serviços avulsos (cortes, religações, ligações, fiscalização, outros e esgoto indireto), em R$ e em eventos, com o forecast e a evolução mensal.</p>" },
+    { cap: "Abas", aba: "indiretas", f: true, sel: ".ritmo-card", t: "Andamento do mês", h: "<p>O realizado contra o que deveria estar no dia útil: % do esperado, quanto faz e quanto precisa por dia útil.</p><ul><li><b>Orçado</b>, <b>Dia útil de referência</b> e <b>Cortes</b> são filtros só deste quadro.</li><li><b>Considerar o forecast</b>: a classe com forecast ajustado à mão (✎) desconta esse valor do que precisa por dia.</li></ul>" },
+    { cap: "Abas", aba: "forecast", sel: "#nav .tab[data-view='forecast']", t: "Forecast", h: "<p>A previsão de fechamento: Realizado + Forecast contra os orçados.</p><ul><li>Clique num valor da coluna <b>Forecast ✎</b> para editar.</li><li>Ou digite a <b>meta 🎯</b> em Realizado + Forecast.</li><li><b>↺</b> volta a linha ao automático.</li></ul><p class=\"tour-nota\">O forecast é o mesmo das Indiretas: editar aqui muda lá também.</p>" },
+    { cap: "Abas", aba: "dre", sel: "#nav .tab[data-view='dre']", t: "DRE", h: "<p>O realizado do mês contra o orçado RF e o SUP, linha a linha, com Δ % contra cada orçado.</p>" },
+    { cap: "Abas", aba: "drehist", sel: "#nav .tab[data-view='drehist']", t: "DRE histórico", h: "<p>O realizado da DRE mês a mês (ou por ano), por cidade, para ver o comportamento no tempo. Escolha o período, o modo e as cidades; clique numa linha com ▸ para abrir o detalhe. <b>Baixar Excel</b> leva a tabela como está na tela.</p>" },
+    { cap: "Abas", aba: "fechamento", sel: "#nav .tab[data-view='fechamento']", t: "Fechamento", h: "<p>Os números oficiais do BI. No Power BI use <b>Copiar visual</b> (ou um print) e cole aqui com Ctrl+V: o painel lê os números da imagem. Confira antes de salvar.</p>" },
+    { cap: "Abas", aba: "garantia", sel: "#nav .tab[data-view='garantia']", t: "Garantia", h: "<p>A análise de garantia do mês, sempre com os valores que vieram do sistema.</p>" },
+    { cap: "Abas", aba: "garantia", f: true, sel: ".gar-sub", t: "As cinco partes da Garantia", h: "<ul><li><b>Top 1000</b>, <b>Aumentos e quedas</b> e <b>Situação de lançamento</b>: listas para escolher o que analisar.</li><li><b>Análise de Garantia</b>: as matrículas analisadas, com média, motivo, retorno, O.S. e a conferência faturado × pedido.</li><li><b>Resumo de Ganhos</b>: o resultado do mês e o controle das O.S.</li></ul>" },
+    { cap: "Abas", aba: "garantia", f: true, sel: "#garTabelaTop .gar-acoes, #garTabelaTop .gar-add", t: "Botões das listas", h: "<ul><li><b>+ Análise</b> leva a matrícula para a Análise de Garantia.</li><li><b>✓ Liberar</b> marca como já liberada.</li><li><b>Analisada</b> marca a que já foi olhada e não precisou de garantia; a marca aparece em todas as listas, e <b>Ocultar analisadas</b> esconde essas linhas.</li></ul>" },
+    { cap: "Abas", aba: "plano", sel: "#nav .tab[data-view='plano']", t: "Plano de ação", h: "<p>No Excel, copie as linhas do plano <b>com o cabeçalho</b> e cole aqui. O plano fica salvo por mês e vai para o print, os slides e o PDF.</p>" },
+    { cap: "Abas", aba: "onepage", sel: "#nav .tab[data-view='onepage']", t: "One page", h: "<p>O acompanhamento do faturamento em uma página: realizado × orçado com a tendência, faturamento aberto, acompanhamento semanal por grupo, Top 5 clientes e indiretas. <b>Baixar PDF</b> gera o arquivo.</p>" },
+    { cap: "Abas", aba: "dados", sel: "#nav .tab[data-view='dados']", t: "Dados", h: "<p>A conferência dos cálculos: avisos da leitura, bases carregadas, linhas do orçado reconhecidas e cada tabela explicada passo a passo, com a base para baixar. No alto ficam os botões que geram os arquivos.</p>" },
+    { cap: "Abas", aba: "dados", f: true, sel: "#gc-card", t: "Grandes Clientes (GC)", h: "<p>A lista de grandes clientes (planilha da pasta mais as matrículas digitadas aqui). Cada matrícula abre o faturamento, o consumo e o vencimento mês a mês; <b>⬇ GC (Excel)</b> baixa tudo.</p>", opcional: true },
+    { cap: "Abas", aba: "base", sel: "#nav .tab[data-view='base']", t: "Base", h: "<p>Cole matrículas (ou carregue um arquivo), escolha os meses e o formato e clique em <b>Baixar analítico</b>.</p>" },
+
+    { cap: "Arquivos", aba: "dados", sel: "#btnPdf", t: "📄 Executivo", h: "<ul><li><b>Para ler no celular</b> ou <b>A4 para imprimir</b>: o PDF executivo com os filtros da tela.</li><li><b>Interior + Leste (um arquivo só)</b>: junta o resumo do outro painel num PDF único.</li><li><b>Resumo para juntar</b>: baixa as seções deste painel para levar ao outro.</li></ul>" },
+    { cap: "Arquivos", aba: "dados", sel: "#btnPrint", t: "🖼 Prints", h: "<ul><li><b>Slides da apresentação (PowerPoint)</b>: DRE, Garantia, Andamento do mês e Indiretas + Plano, com tabelas editáveis no modelo da apresentação.</li><li>Prints em alta resolução de cada quadro: já vão copiados, é só colar no slide com Ctrl+V.</li></ul>" },
+    { cap: "Arquivos", aba: "dados", sel: "#btnOnePage", t: "📊 One page", h: "<p>O PDF de uma página com o acompanhamento do faturamento.</p>" },
+    { cap: "Arquivos", aba: "dados", sel: "#btnCortadas", t: "✂ Cortadas com consumo", h: "<p>Excel das ligações cortadas com consumo medido no mês (possível irregularidade).</p>" },
+    { cap: "Arquivos", aba: "dados", sel: "#btnBases", t: "📥 Bases analíticas", h: "<p>A base completa por matrícula, do mês atual ou do anterior, e a extração por matrículas e meses.</p>" },
+    { cap: "Arquivos", aba: "dados", sel: "#btnAcomp", t: "📥 Acompanhamento", h: "<p>Excel com as tabelas da planilha de Acompanhamento Mensal, uma aba por tabela, prontas para colar.</p>", falta: "Aparece quando a análise foi carregada nesta abertura do site. Se não estiver, clique em ↻ Atualizar." },
+    { cap: "Arquivos", aba: "dados", sel: "#btnEtapa2", t: "✎ Etapa 2", h: "<p>Relê a pasta e abre a conferência dos clientes em análise (etapa 2), mesmo sem arquivo novo.</p>", falta: "Aparece depois que a pasta é conectada." },
+  ];
+  const CAPS = [["Começo", "Conectar a pasta, abrir relatório, salvar"], ["Filtros", "Superintendência, orçados, mês e grupos"],
+                ["Abas", "O que tem em cada aba do relatório"], ["Arquivos", "PDF, prints, slides e Excel da aba Dados"]];
+  let lista = [], i = 0, luz = null, balao = null, alvoAtual = null;
+  const quadro = () => document.getElementById("quadroRelatorio");
+  const docRel = () => { try { const q = quadro(); return q && !q.hidden ? q.contentDocument : null; } catch (e) { return null; } };
+  const visivel = (el) => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  function acha(p) {
+    const d = p.f ? docRel() : document;
+    if (!d) return null;
+    return Array.from(d.querySelectorAll(p.sel)).find(visivel) || null;
+  }
+  const existe = (p) => { const d = p.f ? docRel() : document; return !!(d && d.querySelector(p.sel)); };   // passo opcional: o elemento existe neste painel
+  function retangulo(el, p) {
+    const r = el.getBoundingClientRect();
+    if (!p.f) return r;
+    const q = quadro().getBoundingClientRect();
+    return { left: q.left + r.left, top: q.top + r.top, width: r.width, height: r.height, right: q.left + r.right, bottom: q.top + r.bottom };
+  }
+  function abreAba(v) {
+    const t = document.querySelector(`#nav .tab[data-view="${v}"]`);
+    if (t && !t.classList.contains("active")) t.click();
+  }
+  function posiciona() {
+    if (!balao) return;
+    const p = lista[i], el = alvoAtual;
+    if (!el) { luz.classList.add("sem-alvo"); balao.style.left = Math.max(16, (innerWidth - balao.offsetWidth) / 2) + "px"; balao.style.top = Math.max(16, (innerHeight - balao.offsetHeight) / 2) + "px"; return; }
+    luz.classList.remove("sem-alvo");
+    let r = retangulo(el, p);
+    const m = 6, w = Math.min(r.width, innerWidth - 8), h = Math.min(r.height, innerHeight * .6);
+    luz.style.left = (r.left - m) + "px"; luz.style.top = (r.top - m) + "px"; luz.style.width = (w + 2 * m) + "px"; luz.style.height = (h + 2 * m) + "px";
+    const bw = balao.offsetWidth, bh = balao.offsetHeight;
+    let top = r.top + h + m + 12;
+    if (top + bh > innerHeight - 12) top = r.top - m - 12 - bh;                  // sem espaço embaixo: em cima
+    if (top < 12) top = Math.min(innerHeight - bh - 12, Math.max(12, r.top + 20)); // nem em cima: por cima do elemento
+    const left = Math.min(innerWidth - bw - 16, Math.max(16, r.left));
+    balao.style.left = left + "px"; balao.style.top = top + "px";
+  }
+  function mostra() {
+    const p = lista[i];
+    if (p.aba) abreAba(p.aba);
+    setTimeout(() => {
+      alvoAtual = acha(p);
+      const d = docRel();
+      if (d && !d.__tourRolagem) { d.__tourRolagem = true; d.addEventListener("scroll", posiciona, true); }   // rolagem dentro do relatório
+      if (alvoAtual) { try { alvoAtual.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {} }
+      const falta = !alvoAtual ? (p.falta || (p.f ? "Aparece com a pasta conectada e o relatório carregado." : "")) : "";
+      balao.innerHTML = `<div class="tour-cap">${p.cap}</div><h3 id="tourTit">${p.t}</h3>${p.h}`
+        + (falta ? `<p class="tour-nota"><b>Neste momento:</b> ${falta}</p>` : "")
+        + `<div class="tour-pe"><span class="tour-n">${i + 1} de ${lista.length}</span>`
+        + `<button type="button" class="tour-menu">Capítulos</button>`
+        + (i ? `<button type="button" class="tour-ant">‹ Anterior</button>` : "")
+        + `<button type="button" class="tour-prox">${i < lista.length - 1 ? "Próximo ›" : "Concluir"}</button></div>`;
+      balao.querySelector(".tour-prox").focus();
+      requestAnimationFrame(posiciona);
+    }, p.aba ? 450 : 0);
+  }
+  function capitulos() {
+    alvoAtual = null; luz.classList.add("sem-alvo");
+    balao.innerHTML = `<div class="tour-cap">Como usar</div><h3 id="tourTit">Passo a passo pelo painel</h3>`
+      + "<p>O tour destaca cada botão e abre as abas para mostrar o que faz cada um. Use as setas do teclado para andar e Esc para sair.</p>"
+      + `<div class="tour-caps"><button type="button" data-cap="">▶ Do começo ao fim<small>${PASSOS.filter((p) => !p.opcional || existe(p)).length} passos</small></button>`
+      + CAPS.map(([c, d]) => `<button type="button" data-cap="${c}">${c}<small>${d}</small></button>`).join("") + "</div>"
+      + `<div class="tour-pe"><span class="tour-n"></span><button type="button" class="tour-sair">Fechar</button></div>`;
+    balao.querySelector("[data-cap]").focus();
+    requestAnimationFrame(posiciona);
+  }
+  function inicia() {
+    if (balao) return;
+    luz = document.createElement("div"); luz.className = "tour-luz sem-alvo";
+    balao = document.createElement("div"); balao.className = "tour-balao"; balao.setAttribute("role", "dialog"); balao.setAttribute("aria-labelledby", "tourTit");
+    document.body.append(luz, balao);
+    capitulos();
+  }
+  function fecha() { if (luz) luz.remove(); if (balao) balao.remove(); luz = balao = alvoAtual = null; document.getElementById("btnTour").focus(); }
+  const anda = (d) => { if (!lista.length) return; const n = i + d; if (n < 0) return; if (n >= lista.length) { fecha(); return; } i = n; mostra(); };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("#btnTour")) { inicia(); return; }
+    if (!balao || !balao.contains(e.target)) return;
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.cap !== undefined) { lista = PASSOS.filter((p) => !b.dataset.cap || p.cap === b.dataset.cap); lista = lista.filter((p) => !p.opcional || existe(p)); i = 0; mostra(); }
+    else if (b.classList.contains("tour-prox")) anda(1);
+    else if (b.classList.contains("tour-ant")) anda(-1);
+    else if (b.classList.contains("tour-menu")) capitulos();
+    else if (b.classList.contains("tour-sair")) fecha();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!balao) return;
+    if (e.key === "Escape") { e.preventDefault(); fecha(); }
+    else if (e.key === "ArrowRight" && lista.length && balao.querySelector(".tour-prox")) { e.preventDefault(); anda(1); }
+    else if (e.key === "ArrowLeft" && lista.length && balao.querySelector(".tour-prox")) { e.preventDefault(); anda(-1); }
+  });
+  addEventListener("resize", posiciona);
+  addEventListener("scroll", posiciona, true);
+})();
+</script>
+</body>
+</html>
