@@ -498,7 +498,7 @@ body.sem-pasta #btnPasta, body.sem-pasta #btnLimparCache { display: none; }
 <header class="top">
   <div class="top-linha">
     <div>
-      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao-nuvem"><span class="versao" id="versao">v203</span><button type="button" class="nuvem nuvem-erro" id="nuvem" title="Sem pasta conectada: as alterações ficam só neste navegador" aria-label="Situação do salvamento na nuvem"></button><span class="nuvem-msg" id="nuvemMsg" role="status" aria-live="polite"></span></span></div>
+      <div class="eyebrow">Águas do Rio • Relatório Executivo <span class="versao-nuvem"><span class="versao" id="versao">v204</span><button type="button" class="nuvem nuvem-erro" id="nuvem" title="Sem pasta conectada: as alterações ficam só neste navegador" aria-label="Situação do salvamento na nuvem"></button><span class="nuvem-msg" id="nuvemMsg" role="status" aria-live="polite"></span></span></div>
       <h1 id="titulo">Análise de Faturamento — Água e Esgoto</h1>
     </div>
     <div class="filtros" id="filtros">
@@ -515,7 +515,6 @@ body.sem-pasta #btnPasta, body.sem-pasta #btnLimparCache { display: none; }
       <button type="button" class="btn-top" id="btnAbrirRel" title="Abrir um relatório já gerado (Relatorio_Faturamento.html, salvo na pasta a cada relatório gerado no computador) — é o jeito de ver no celular">📄 Abrir relatório</button>
       <input type="file" id="inputRelatorio" accept=".html,.htm,.json,text/html,application/json" multiple hidden>
       <button type="button" class="btn-top" id="btnTour" title="Passo a passo: o que faz cada botão e cada aba do painel">❔ Como usar</button>
-      <a class="btn-top" href="https://raniere3000-tech.github.io/bookcomercial/">🏠 Menu</a>
       <button type="button" class="btn-top" id="btnAtualizar" hidden>↻ Atualizar</button>
       <input type="file" id="inputPasta" webkitdirectory directory multiple hidden>
     </div>
@@ -718,7 +717,7 @@ body.sem-pasta #btnPasta, body.sem-pasta #btnLimparCache { display: none; }
   // que é guardado aqui (pasta conectada, arquivos já lidos, edições) leva este prefixo para não misturar as pastas.
   const ESCOPO = "previa_de_fat_leste";
   window.ESCOPO_ARMAZENAMENTO = ESCOPO;            // o relatório (quadro) usa o mesmo prefixo
-  const VERSAO_SITE = "v203-20261230"; // muda a cada alteração: o selo do cabeçalho é derivado daqui
+  const VERSAO_SITE = "v204-20261230"; // muda a cada alteração: o selo do cabeçalho é derivado daqui
   try { document.getElementById("versao").textContent = VERSAO_SITE.split("-")[0]; } catch (e) {}
   const EXTENSOES = [".csv", ".xlsx", ".xls"];
   const SAIDAS = {
@@ -2379,7 +2378,6 @@ body.sem-pasta #btnPasta, body.sem-pasta #btnLimparCache { display: none; }
     { cap: "Começo", sel: "#btnAbrirRel", t: "📄 Abrir relatório", h: "<p>Abre um relatório já gerado, sem conectar a pasta: o arquivo <b>Relatorio_Faturamento.html</b>, que o painel grava na pasta a cada análise. É o jeito de ver no celular.</p><p class=\"tour-nota\">Aberto assim, o relatório é só para leitura.</p>" },
     { cap: "Começo", sel: "#nuvem", t: "Nuvem: salvo na pasta", h: "<p>Tudo o que vocês editam (forecast, situação dos grupos, garantia, justificativas, plano de ação) fica salvo na pasta e vale para todos que usam a mesma pasta.</p><ul><li><b>✓</b> tudo salvo.</li><li><b>✕</b> sem pasta conectada ou alteração ainda não salva.</li></ul><p>Clique na nuvem para salvar e sincronizar de novo.</p>" },
     { cap: "Começo", sel: "#versao", t: "Versão do painel", h: "<p>O número mostra a versão no ar. Quando ele muda, as novidades já estão disponíveis (pode ser preciso clicar em ↻ Atualizar para o relatório ganhar as opções novas).</p>" },
-    { cap: "Começo", sel: "a.btn-top[href*='bookcomercial']", t: "🏠 Menu", h: "<p>Volta para o menu com os outros painéis.</p>" },
 
     { cap: "Filtros", sel: "#fgSup", t: "Superintendência", h: "<p>Todas, ou uma superintendência. Tabelas, indicadores, orçados, PDF, prints e slides seguem a escolhida.</p>" },
     { cap: "Filtros", sel: "#fgRef", t: "Comparar", h: "<p>Até duas planilhas de orçado (por exemplo RF01T26 e RF SUP) para os Δ % e Δ R$ das tabelas.</p>" },
