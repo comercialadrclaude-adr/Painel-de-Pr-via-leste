@@ -10,7 +10,7 @@ def test_tour_cobre_os_botoes_e_as_abas():
     idx = open(os.path.join(RAIZ, "index.html"), encoding="utf-8").read()
     assert 'id="btnTour"' in idx and "const PASSOS = [" in idx
     tour = idx[idx.index("const PASSOS = ["):idx.index("const CAPS = [")]
-    for b in ("btnPasta", "btnAtualizar", "btnAbrirRel", "nuvem", "versao", "btnPdf", "btnPrint", "btnOnePage", "btnCortadas",
+    for b in ("fonteStatus", "btnAtualizar", "btnAbrirRel", "nuvem", "versao", "btnPdf", "btnPrint", "btnOnePage", "btnCortadas",
               "btnBases", "btnAcomp", "btnEtapa2", "fgSup", "fgRef", "fgMes", "fgGrupo"):
         assert f'"#{b}"' in tour, b
         assert f'id="{b}"' in idx, b                                     # o passo aponta para um elemento que existe

@@ -7,9 +7,20 @@ Pipeline em Python (pandas) que compara o faturamento de água e esgoto do mês 
 
 ## Pelo site (sem instalar nada)
 
-Abra https://raniere3000-tech.github.io/previa_de_fat_leste/, clique em **Selecionar pasta e analisar** e escolha a pasta com os arquivos. As subpastas também são lidas: arquivos com o mesmo nome em pastas diferentes entram todos; cópias idênticas e linhas repetidas entre arquivos contam uma vez só. Depois de ler os arquivos, o site mostra **todos os clientes com Situação Conta = EM ANALISE** do mês atual (ordenados por valor): você pode alterar o consumo ou o valor total (água + esgoto) de cada um e clicar em **Aplicar alterações e gerar relatório** (ou **Pular**). A alteração vale só para essa análise e só para o mês atual; os arquivos da pasta não mudam, e o relatório avisa quando há valores ajustados. Quando a análise chega a 100%, o relatório abre sozinho em tela cheia, com botões para baixar o HTML e o Top 100 em Excel. No Chrome e no Edge, o botão **Atualizar** relê a mesma pasta depois que você coloca arquivos novos nela.
+Abra https://raniere3000-tech.github.io/previa_de_fat_leste/, com a pasta já conectada na Central de links (veja abaixo). As subpastas também são lidas: arquivos com o mesmo nome em pastas diferentes entram todos; cópias idênticas e linhas repetidas entre arquivos contam uma vez só. Depois de ler os arquivos, o site mostra **todos os clientes com Situação Conta = EM ANALISE** do mês atual (ordenados por valor): você pode alterar o consumo ou o valor total (água + esgoto) de cada um e clicar em **Aplicar alterações e gerar relatório** (ou **Pular**). A alteração vale só para essa análise e só para o mês atual; os arquivos da pasta não mudam, e o relatório avisa quando há valores ajustados. Quando a análise chega a 100%, o relatório abre sozinho em tela cheia, com botões para baixar o HTML e o Top 100 em Excel. No Chrome e no Edge, o botão **Atualizar** relê a mesma pasta depois que você coloca arquivos novos nela.
 
 O processamento roda no navegador: o site executa este mesmo script Python com o [Pyodide](https://pyodide.org) (`analisador.worker.js` + `executor_web.py`). Os arquivos não são enviados para nenhum servidor. Na primeira vez, o navegador baixa o Python (cerca de 30 MB), que depois fica em cache.
+
+## Pasta conectada na Central de links
+
+O painel não tem botão de conectar pasta. A pasta é conectada uma vez, na [Central de links](https://comercialadrclaude-adr.github.io/Central-Comercial/), e vale para todos os painéis do mesmo endereço (Chrome ou Edge).
+
+- **Onde fica:** IndexedDB `aguas_central_pasta` (versão 1), loja `pasta`, chave `raiz`. Não mude esses nomes. A pasta que o painel guardava antes só é usada quando a Central não tem nenhuma.
+- **Qual pasta é lida:** a subpasta com "pre", "via" e "leste" no nome, como "Prévia Leste". A busca olha só o nome das pastas, até 3 níveis abaixo da conectada, e ignora as que começam com ponto. Sem achar, lê a pasta toda.
+- **Permissão:** com "Permitir em todas as visitas" a pasta abre sozinha. Sem isso, aparece o botão "Carregar a pasta", e o primeiro clique em qualquer lugar também carrega.
+- **Data embaixo do nome:** a data de modificação do arquivo mais recente entre os carregados.
+- **Gravação:** os ajustes (`ajustes_relatorio.json`) e a cópia do relatório vão só para essa subpasta, com uma segunda permissão pedida na hora de salvar. Se ela não for achada, nada é gravado e os ajustes ficam no navegador.
+- **Código:** `pasta-do-painel.js`, igual em todos os repositórios de painéis. Ao mudar, copie para os outros.
 
 ## Abas DRE e Indiretas
 
