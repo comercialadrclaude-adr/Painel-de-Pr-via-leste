@@ -30,8 +30,8 @@ def leste(tmp_path):
 
 def test_ranking_so_com_a_sup_do_painel(leste):
     g, _ = monta_garantia(leste.ctx)
-    assert {"LESTE", "INTERIOR"} <= set(g["sup"])
-    assert g.loc[g["sup"] == "INTERIOR", "rank"].isna().all()                       # fora do Top 1000
+    assert set(g["sup"]) == {"LESTE"}                         # grupos da Interior já saem da base (so_grupos_do_painel)
+    assert leste.ctx.fora_do_painel["sups"] == ["INTERIOR"]
     rank = g.loc[g["sup"] == "LESTE", "rank"].dropna()
     assert list(rank) == list(range(1, len(rank) + 1))                               # 1, 2, 3… só com a Leste
 
