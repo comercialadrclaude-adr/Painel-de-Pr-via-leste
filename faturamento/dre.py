@@ -99,8 +99,10 @@ def prepara(ctx):
             mapa.setdefault(lig, cid)
 
     def marca(df, col_lig):
-        if df is None or not len(df):
+        if df is None:
             return df
+        if not len(df):                                   # tabela vazia (mês sem linhas): as colunas existem mesmo assim
+            return df.assign(__cidade=pd.Series(dtype=object), __sup=pd.Series(dtype=object))
         df = df.copy(deep=False)                          # só acrescenta colunas: não precisa duplicar os dados
         cid = df["Nome da Localidade"] if "Nome da Localidade" in df.columns else pd.Series(index=df.index, dtype=object)
         faltam = cid.isna()
@@ -153,6 +155,12 @@ def prepara(ctx):
             ctx.avulso["Classe"] = ctx.avulso["Classe"].fillna("OUTROS")
     if ctx.cancelamento is None or not len(ctx.cancelamento):
         avisos.append("Nenhuma rubrica de cancelamento encontrada na fatura: cancelamento zerado.")
+    fora = getattr(ctx, "fora_do_painel", None)
+    if fora:
+        g = fora["grupos"]
+        avisos.append(f"Fatura com grupos de outra superintendência ({', '.join(fora['sups'])}: grupos {', '.join(g[:12])}"
+                      f"{' …' if len(g) > 12 else ''}; {fmt_num(fora['linhas'])} linhas de {', '.join(fora['meses'])}) — ficaram fora "
+                      "do painel. Confira se algum arquivo de fatura da pasta é de outra superintendência.")
     if not fontes_rf(ctx):
         avisos.append("Orçado RF não encontrado (planilha com as linhas do RF — coluna Rubrica, o nome da SUP ou o título do RF — "
                       "e um mês por coluna, ex.: RF01T26.xlsx).")
