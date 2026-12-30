@@ -162,8 +162,35 @@ def limita_ao_mes(ctx, ref):
     ctx.mes_filtrado = ref
 
 
+def so_grupos_do_painel(ctx):
+    """Painel de uma SUP só (regras.json "sup_do_painel", ex.: LESTE): tira da base os grupos de OUTRA superintendência
+    (fatura da Interior copiada na pasta da Leste). Sem isso, o mês e o último grupo faturado saíam desses grupos e a
+    Leste inteira ficava fora da análise. Grupo sem SUP conhecida fica. Guarda o que saiu em ctx.fora_do_painel."""
+    from .config import REGRAS
+    from .leitura import chave_grupo
+    ctx.fora_do_painel = None
+    painel = str(REGRAS.get("sup_do_painel") or "").strip().upper()
+    base = ctx.base_final
+    if not painel or base is None or not len(base):
+        return
+    sup_grupo = _sup_dos_grupos(ctx, base)
+    outra = {g: str(sup_grupo.get(chave_grupo(g)) or "").upper() not in ("", painel) for g in base["Grupo"].dropna().unique()}
+    fora = base["Grupo"].map(outra).fillna(False).astype(bool)
+    if not fora.any():
+        return
+    sair = base[fora]
+    grupos = sorted({str(g).strip() for g in sair["Grupo"].unique()}, key=lambda g: (_num_grupo(g) is None, _num_grupo(g) or 0, g))
+    sups = sorted({str(sup_grupo.get(chave_grupo(g))) for g in grupos})
+    ctx.fora_do_painel = {"linhas": int(fora.sum()), "grupos": grupos, "sups": sups,
+                          "meses": sorted(sair["Referencia de Leitura"].dropna().unique(), key=lambda r: (r[3:], r[:2]))}
+    ctx.base_final = base[~fora]
+    print(f"⚠️ {int(fora.sum())} linhas de grupos de outra superintendência ({', '.join(sups)}: grupos "
+          f"{', '.join(grupos[:10])}{' …' if len(grupos) > 10 else ''}) fora do painel da {painel}")
+
+
 def define_referencias(ctx):
     """Define o mês atual (maior referência da base) e o anterior, e separa a base nos dois meses."""
+    so_grupos_do_painel(ctx)
     ctx.ref_atual = ref_mais_recente(ctx.base_final["Referencia de Leitura"].dropna().unique())
     data_atual = pd.to_datetime(ctx.ref_atual, format="%m/%Y")
     ctx.ref_anterior = (data_atual - pd.DateOffset(months=1)).strftime("%m/%Y")

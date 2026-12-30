@@ -167,7 +167,7 @@ def _colunas_minimo(fat, completa, eh_agua, ctx):
     atual_agua = fat.index.isin(agua.index) & (fat["Referencia de Leitura"] == ctx.ref_atual).to_numpy()
     lig = fat["N. Ligação"].astype(str).str.strip()
     fat[col_ant] = lig.map(consumo_ant).where(atual_agua)
-    fat[col_cls_ant] = lig.map(classe_ant).where(atual_agua)
+    fat[col_cls_ant] = lig.map(classe_ant).where(atual_agua).astype(object)    # mês anterior vazio: não fica float
     fat.loc[atual_agua & fat[col_cls_ant].isna().to_numpy(), col_cls_ant] = "sem fatura no mês anterior"
 
 
