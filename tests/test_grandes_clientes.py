@@ -28,7 +28,7 @@ def sessao_gc(tmp_path_factory):
 def test_reconhece_a_planilha_de_matriculas():
     assert identifica_tipo(["Matricula", "TIPO"]) == "matriculas_gc"
     assert identifica_tipo(["Matrícula", "Tipo"]) == "matriculas_gc"
-    assert chave_matricula("0102340199") == chave_matricula("102340199.0") == "102340199"
+    assert chave_matricula("0100000003") == chave_matricula("100000003.0") == "100000003"
 
 
 def test_lista_da_pasta_entra_no_contexto_e_na_aba_dados(sessao_gc):

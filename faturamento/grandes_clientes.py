@@ -28,7 +28,7 @@ def eh_lista_gc(colunas):
 
 
 def chave_matricula(valor):
-    """Chave para comparar matrículas: só os dígitos, sem zeros à esquerda ("0102340199", "102340199.0" → "102340199")."""
+    """Chave para comparar matrículas: só os dígitos, sem zeros à esquerda ("0100000003", "100000003.0" → "100000003")."""
     s = "" if valor is None else str(valor).strip()
     if re.fullmatch(r"\d+\.0+", s):
         s = s.split(".")[0]

@@ -678,7 +678,7 @@ def test_analitico_por_matricula_bate_com_as_tabelas(sessao):
 def test_eventos_indiretas_contam_ligacoes_distintas_por_linha_do_quadro():
     from types import SimpleNamespace
     av = pd.DataFrame({
-        "N. da Ligacao": ["101013913", "101013913", "101327038", "101327038", "101327038", None],
+        "N. da Ligacao": ["100000001", "100000001", "100000002", "100000002", "100000002", None],
         "Rubrica": ["ACRESCIMOS POR REINCIDENCIA", "VIOLACAO DO CORTE - 3/4\" RES"] * 2 + ["CORTE", "X"],
         "Classe": ["SANÇÃO"] * 4 + ["CORTE", "SANÇÃO"],
         "Valor Parcela": [10.0, 20.0, 30.0, 40.0, 5.0, 1.0],
