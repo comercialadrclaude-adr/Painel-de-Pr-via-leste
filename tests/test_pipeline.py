@@ -314,14 +314,14 @@ def test_sincronizacao_continua_entre_versoes_abertas(analise):
 
 
 def test_armazenamento_do_navegador_separado_por_site():
-    """Sites do mesmo endereço (raniere3000-tech.github.io) não dividem pasta conectada, arquivos lidos nem edições."""
+    """Sites do mesmo endereço (raniere3000-tech.github.io) não dividem arquivos lidos nem edições.
+    A pasta é a única coisa dividida, de propósito: vem da Central de links (pasta-do-painel.js)."""
     raiz = os.path.join(os.path.dirname(__file__), "..")
     site = open(os.path.join(raiz, "index.html"), encoding="utf-8").read()
     worker = open(os.path.join(raiz, "analisador.worker.js"), encoding="utf-8").read()
     rel = open(os.path.join(raiz, "faturamento", "assets", "relatorio.js"), encoding="utf-8").read()
     assert 'const ESCOPO = "previa_de_fat_leste";' in site and 'indexedDB.open(ESCOPO + ":faturamento", 1)' in site
     assert '"&escopo=" + encodeURIComponent(ESCOPO)' in site and 'searchParams.get("escopo")' in worker
-    assert 'const PICKER_LS = ESCOPO + ":faturamento_picker_seguro";' in site and '{ id: ESCOPO, mode: "read" }' in site
     assert rel.count("localStorage.getItem(") == rel.count("localStorage.getItem(LS_PREFIXO + ")
     assert rel.count("localStorage.setItem(") == rel.count("localStorage.setItem(LS_PREFIXO + ")
     assert rel.count("localStorage.removeItem(") == rel.count("localStorage.removeItem(LS_PREFIXO + ")
