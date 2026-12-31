@@ -114,6 +114,14 @@ def _le_tres_colunas(caminho, aba=0):
     import os
     alvo = ("RECURSO", "MATRICULA", "DATA")
     if os.path.splitext(caminho)[1].lower() in (".xlsx", ".xlsm"):
+        from .excel_rapido import tres_ou_mais_colunas
+
+        def posicoes(linha):
+            k = [chave_texto(v) for v in linha]
+            return [k.index(a) for a in alvo] if all(a in k for a in alvo) else None
+        rapidas = tres_ou_mais_colunas(caminho, aba, posicoes)
+        if rapidas is not None:
+            return pd.DataFrame(rapidas, columns=["recurso", "lig", "data"])
         from openpyxl import load_workbook
         from .leitura import abre_excel
         wb = load_workbook(abre_excel(caminho)[0], read_only=True, data_only=True)
