@@ -86,3 +86,7 @@ python acompanhamento_faturamento.py
 - Só considera as rubricas `VALOR DE AGUA` e `VALOR DE ESGOTO`
 - Uma linha por ligação por mês
 - O cronograma é lido em qualquer aba (e com título acima do cabeçalho) que tenha as colunas Grupo, Data da Leitura e Qts. Dias, e é cruzado com a fatura por grupo e mês (mês da Data da Leitura); sem o mês, usa a última linha do grupo. Só valem os ciclos que existem na fatura/consumo
+
+## Leitura rápida dos arquivos .xlsx
+
+`faturamento/excel_rapido.py` (o mesmo arquivo nos painéis de Prévia, Corte e Produtividade de Esgoto) lê o .xlsx pelo `python-calamine`, que vem no próprio Pyodide, e acha o cabeçalho lendo só as primeiras linhas. O resultado é o mesmo do openpyxl; quando o arquivo tem algo que os dois tratam diferente, é grande demais para a memória ou o calamine não carrega, a leitura segue pelo openpyxl.

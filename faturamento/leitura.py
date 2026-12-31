@@ -11,7 +11,7 @@ import zipfile
 import numpy as np
 import pandas as pd
 
-from . import cache_arquivos
+from . import cache_arquivos, excel_rapido
 from .config import (COLUNAS_CONSUMO, COLUNAS_CRONOGRAMA, COLUNAS_CRONOGRAMA_MIN, COLUNAS_ECONOMIA_TODAS, COLUNAS_FATURA,
                      NOMES_LIGACAO, NOMES_SAIDA_LEGADOS, NOME_RELATORIO_HTML,
                      NOME_TOP100_XLSX, RUBRICAS_VALIDAS, CHAVES_CANCELAMENTO,
@@ -46,11 +46,17 @@ def abre_excel(caminho):
 
 
 def le_excel(caminho, **opcoes):
+    rapido = excel_rapido.le(caminho, **opcoes)
+    if rapido is not None:
+        return rapido
     fonte, motor = abre_excel(caminho)
     return pd.read_excel(fonte, engine=motor, **opcoes)
 
 
 def livro_excel(caminho):
+    rapido = excel_rapido.livro(caminho)
+    if rapido is not None:
+        return rapido
     fonte, motor = abre_excel(caminho)
     return pd.ExcelFile(fonte, engine=motor)
 
@@ -681,7 +687,7 @@ def _classifica_um(caminho, nome):
     try:
         if caminho.lower().endswith((".xlsx", ".xls")):
             from .tarifa import abas_de_tarifa
-            abas = livro_excel(caminho).sheet_names
+            abas = excel_rapido.nomes_das_abas(caminho) or livro_excel(caminho).sheet_names
             aba_tarifa = abas_de_tarifa(abas, nome)        # estrutura tarifária (tblTarifas) pode vir junto de outro tipo
             if aba_tarifa is not None and "TARIF" in chave_texto(os.path.basename(nome)):
                 return {"tipo": "tarifa", "aba": aba_tarifa}

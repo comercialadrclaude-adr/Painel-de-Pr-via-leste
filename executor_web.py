@@ -25,7 +25,10 @@ def preparar(pasta, progresso):
     """Fase 1. `progresso(percentual, descricao)` é uma função JavaScript do site."""
     sessao = Sessao(pasta, progresso=progresso)
     _estado["sessao"] = sessao
-    return json.dumps(sessao.preparar(), ensure_ascii=False)
+    saida = json.dumps(sessao.preparar(), ensure_ascii=False)
+    from faturamento import excel_rapido
+    excel_rapido.solta()                             # os arquivos já foram lidos: libera a memória do último
+    return saida
 
 
 def continuar(ajustes_json, ref=None):

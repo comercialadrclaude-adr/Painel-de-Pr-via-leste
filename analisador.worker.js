@@ -7,7 +7,7 @@ const PASTA = "/dados";
 // Arquivos do pacote Python que o site copia para o Pyodide (caminho no site -> pasta virtual /app)
 const ARQUIVOS_PY = [
   "faturamento/__init__.py", "faturamento/analises.py", "faturamento/analitico.py", "faturamento/base.py", "faturamento/cache_arquivos.py", "faturamento/comparativo.py", "faturamento/cortadas_consumo.py", "faturamento/cortadas_faturando.py",
-  "faturamento/dre.py", "faturamento/dados.py",
+  "faturamento/dre.py", "faturamento/excel_rapido.py", "faturamento/dados.py",
   "faturamento/config.py", "faturamento/contexto.py", "faturamento/formatacao.py", "faturamento/leitura.py",
   "faturamento/origem.py", "faturamento/orcado_ciclo.py", "faturamento/previsao.py", "faturamento/projecao_grupos.py", "faturamento/validacao.py", "faturamento/painel_html.py", "faturamento/pipeline.py", "faturamento/progresso.py",
   "faturamento/relatorio.py", "faturamento/situacao_grupo.py", "faturamento/tarifa.py", "faturamento/garantia.py", "faturamento/plano_acao.py", "faturamento/one_page.py", "faturamento/acompanhamento.py", "faturamento/grandes_clientes.py", "faturamento/extrair_base.py", "faturamento/escalonamento.py", "faturamento/fechamento.py", "faturamento/situacao_lancamento.py", "faturamento/tabelas_html.py", "faturamento/top20.py", "faturamento/slides.py", "faturamento/projetos.py",
@@ -38,6 +38,8 @@ async function preparaPython() {
   // Falha em um deles não para a análise (redes que bloqueiam o PyPI davam "Can't fetch metadata for 'xlsxwriter'").
   const EXTRAS = ["openpyxl", "xlrd", "xlsxwriter"];
   try { await pyodide.loadPackage(EXTRAS); } catch (e) { avisa("log", { linha: "Aviso: " + e.message }); }
+  // leitor rápido de .xlsx (vem do próprio Pyodide); sem ele, a leitura segue pelo openpyxl
+  try { await pyodide.loadPackage("python-calamine"); } catch (e) { avisa("log", { linha: "Aviso: leitor rápido de Excel indisponível (" + (e.message || e) + ")." }); }
   const micropip = pyodide.pyimport("micropip");
   for (const pacote of EXTRAS) {
     const modulo = pacote;
